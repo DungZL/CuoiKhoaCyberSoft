@@ -7,6 +7,18 @@ export default defineConfig({
     port: 3000,
     open: false,
   },
+  build: {
+    cssTarget: 'chrome120',
+    chunkSizeWarningLimit: 950,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom', 'react-router-dom', 'axios', 'lucide-react'],
+          ckeditor: ['ckeditor5', '@ckeditor/ckeditor5-react'],
+        },
+      },
+    },
+  },
   css: {
     preprocessorOptions: {
       scss: {

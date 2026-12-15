@@ -119,14 +119,6 @@ export interface GhiDanhPayload {
   taiKhoan: string;
 }
 
-export interface PaginatedResponse<T> {
-  currentPage: number;
-  count: number;
-  totalPages: number;
-  totalCount: number;
-  items: T[];
-}
-
 export interface HocVienGhiDanhItem {
   taiKhoan: string;
   hoTen: string;

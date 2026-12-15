@@ -2,7 +2,6 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { elearningApi } from '../api/elearningApi';
 import {
   getServerConfig,
-  saveServerConfig,
   ServerConfig,
   STORAGE_KEYS,
 } from '../config/apiConfig';
@@ -20,6 +19,7 @@ export interface ToastMessage {
 interface AppContextValue {
   user: UserSession | null;
   categories: DanhMucKhoaHoc[];
+  customCategories: DanhMucKhoaHoc[];
   serverConfig: ServerConfig;
   theme: 'light' | 'dark';
   toasts: ToastMessage[];
@@ -27,7 +27,6 @@ interface AppContextValue {
   authModalMode: 'login' | 'register' | null;
   setSessionUser: (session: UserSession | null) => void;
   logout: () => void;
-  updateServerConfig: (partial: Partial<ServerConfig>) => void;
   toggleTheme: () => void;
   notify: (type: ToastType, title: string, description?: string) => void;
   dismissToast: (id: string) => void;
@@ -35,32 +34,72 @@ interface AppContextValue {
   openAuthModal: (mode: 'login' | 'register') => void;
   closeAuthModal: () => void;
   refreshCategories: () => Promise<void>;
+  addCustomCategory: (category: DanhMucKhoaHoc) => boolean;
+  updateCustomCategory: (maDanhMuc: string, tenDanhMuc: string) => void;
+  deleteCustomCategory: (maDanhMuc: string) => void;
+  isSystemCategory: (maDanhMuc: string) => boolean;
 }
 
 const DEFAULT_CATEGORIES: DanhMucKhoaHoc[] = [
-  { maDanhMuc: 'BackEnd', tenDanhMuc: 'Lập trình Backend' },
-  { maDanhMuc: 'Design', tenDanhMuc: 'Thiết kế Web' },
+  { maDanhMuc: 'BackEnd', tenDanhMuc: 'Lập trình máy chủ' },
+  { maDanhMuc: 'Design', tenDanhMuc: 'Thiết kế giao diện' },
   { maDanhMuc: 'DiDong', tenDanhMuc: 'Lập trình di động' },
-  { maDanhMuc: 'FrontEnd', tenDanhMuc: 'Lập trình Front end' },
-  { maDanhMuc: 'FullStack', tenDanhMuc: 'Lập trình Full Stack' },
+  { maDanhMuc: 'FrontEnd', tenDanhMuc: 'Lập trình giao diện' },
+  { maDanhMuc: 'FullStack', tenDanhMuc: 'Lập trình toàn diện' },
   { maDanhMuc: 'TuDuy', tenDanhMuc: 'Tư duy lập trình' },
 ];
 
+export function stripSensitiveUserFields(session: UserSession): UserSession {
+  const { matKhau: _ignored, ...safeSession } = session;
+  return safeSession;
+}
+
+export function getBookmarksStorageKey(taiKhoan?: string): string {
+  return `${STORAGE_KEYS.BOOKMARKS}_${taiKhoan?.trim() || 'guest'}`;
+}
+
+export function mergeCategories(
+  systemCategories: DanhMucKhoaHoc[],
+  customCategories: DanhMucKhoaHoc[]
+): DanhMucKhoaHoc[] {
+  const seen = new Set(systemCategories.map((c) => c.maDanhMuc.trim().toLowerCase()));
+  const extras = customCategories.filter(
+    (c) => c.maDanhMuc.trim() && !seen.has(c.maDanhMuc.trim().toLowerCase())
+  );
+  return [...systemCategories, ...extras];
+}
+
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
-function loadStoredUser(): UserSession | null {
+export function loadStoredUser(): UserSession | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.USER_SESSION);
     if (!raw) return null;
-    return JSON.parse(raw) as UserSession;
+    const parsed = JSON.parse(raw) as UserSession;
+    const safe = stripSensitiveUserFields(parsed);
+    if ('matKhau' in parsed && parsed.matKhau !== undefined) {
+      localStorage.setItem(STORAGE_KEYS.USER_SESSION, JSON.stringify(safe));
+    }
+    return safe;
   } catch {
     return null;
   }
 }
 
-function loadStoredBookmarks(): string[] {
+function loadStoredBookmarks(taiKhoan?: string): string[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.BOOKMARKS);
+    const raw = localStorage.getItem(getBookmarksStorageKey(taiKhoan));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function loadStoredCustomCategories(): DanhMucKhoaHoc[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CUSTOM_CATEGORIES);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -71,20 +110,30 @@ function loadStoredBookmarks(): string[] {
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserSession | null>(() => loadStoredUser());
-  const [categories, setCategories] = useState<DanhMucKhoaHoc[]>(DEFAULT_CATEGORIES);
-  const [serverConfig, setServerConfig] = useState<ServerConfig>(() => getServerConfig());
+  const [systemCategories, setSystemCategories] =
+    useState<DanhMucKhoaHoc[]>(DEFAULT_CATEGORIES);
+  const [customCategories, setCustomCategories] = useState<DanhMucKhoaHoc[]>(() =>
+    loadStoredCustomCategories()
+  );
+  const [serverConfig] = useState<ServerConfig>(() => getServerConfig());
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.THEME);
     return saved === 'dark' ? 'dark' : 'light';
   });
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [bookmarks, setBookmarks] = useState<string[]>(() => loadStoredBookmarks());
+  const [bookmarks, setBookmarks] = useState<string[]>(() =>
+    loadStoredBookmarks(loadStoredUser()?.taiKhoan)
+  );
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | null>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem(STORAGE_KEYS.THEME, theme);
   }, [theme]);
+
+  useEffect(() => {
+    setBookmarks(loadStoredBookmarks(user?.taiKhoan));
+  }, [user?.taiKhoan]);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
@@ -102,13 +151,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const setSessionUser = useCallback((session: UserSession | null) => {
-    setUser(session);
     if (session) {
-      localStorage.setItem(STORAGE_KEYS.USER_SESSION, JSON.stringify(session));
-      if (session.accessToken) {
-        localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, session.accessToken);
+      const safe = stripSensitiveUserFields(session);
+      setUser(safe);
+      localStorage.setItem(STORAGE_KEYS.USER_SESSION, JSON.stringify(safe));
+      if (safe.accessToken) {
+        localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, safe.accessToken);
       }
     } else {
+      setUser(null);
       localStorage.removeItem(STORAGE_KEYS.USER_SESSION);
       localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
     }
@@ -116,17 +167,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const logout = useCallback(() => {
     setSessionUser(null);
-    notify('info', 'Đã đăng xuất', 'Hẹn gặp lại bạn tại Cybersoft E-Learning!');
+    notify('info', 'Đã đăng xuất', 'Hẹn gặp lại bạn tại Học viện trực tuyến Cybersoft!');
   }, [notify, setSessionUser]);
-
-  const updateServerConfig = useCallback(
-    (partial: Partial<ServerConfig>) => {
-      const updated = saveServerConfig(partial);
-      setServerConfig(updated);
-      notify('success', 'Đã cập nhật cấu hình hệ thống', `Nhóm: ${updated.maNhom}`);
-    },
-    [notify]
-  );
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
@@ -134,10 +176,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const toggleBookmark = useCallback(
     (maKhoaHoc: string) => {
+      const storageKey = getBookmarksStorageKey(user?.taiKhoan);
       setBookmarks((prev) => {
         const exists = prev.includes(maKhoaHoc);
         const next = exists ? prev.filter((item) => item !== maKhoaHoc) : [...prev, maKhoaHoc];
-        localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(next));
+        localStorage.setItem(storageKey, JSON.stringify(next));
         notify(
           'info',
           exists ? 'Đã bỏ lưu khóa học' : 'Đã lưu khóa học yêu thích',
@@ -146,7 +189,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return next;
       });
     },
-    [notify]
+    [notify, user?.taiKhoan]
   );
 
   const openAuthModal = useCallback((mode: 'login' | 'register') => {
@@ -161,10 +204,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const data = await elearningApi.layDanhMucKhoaHoc();
       if (Array.isArray(data) && data.length > 0) {
-        setCategories(data);
+        setSystemCategories(data);
       }
     } catch {
-      // Keep default categories fallback
+      // Giữ danh sách danh mục mặc định khi máy chủ tạm thời không phản hồi
     }
   }, []);
 
@@ -172,10 +215,63 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     refreshCategories();
   }, [refreshCategories, serverConfig.baseUrl]);
 
+  const categories = useMemo(
+    () => mergeCategories(systemCategories, customCategories),
+    [systemCategories, customCategories]
+  );
+
+  const isSystemCategory = useCallback(
+    (maDanhMuc: string) =>
+      systemCategories.some(
+        (c) => c.maDanhMuc.trim().toLowerCase() === maDanhMuc.trim().toLowerCase()
+      ),
+    [systemCategories]
+  );
+
+  const addCustomCategory = useCallback(
+    (category: DanhMucKhoaHoc): boolean => {
+      const code = category.maDanhMuc.trim();
+      const name = category.tenDanhMuc.trim();
+      const exists = categories.some(
+        (c) => c.maDanhMuc.trim().toLowerCase() === code.toLowerCase()
+      );
+      if (!code || !name || exists) return false;
+
+      setCustomCategories((prev) => {
+        const next = [...prev, { maDanhMuc: code, tenDanhMuc: name }];
+        localStorage.setItem(STORAGE_KEYS.CUSTOM_CATEGORIES, JSON.stringify(next));
+        return next;
+      });
+      return true;
+    },
+    [categories]
+  );
+
+  const updateCustomCategory = useCallback((maDanhMuc: string, tenDanhMuc: string) => {
+    const trimmed = tenDanhMuc.trim();
+    if (!trimmed) return;
+    setCustomCategories((prev) => {
+      const next = prev.map((c) =>
+        c.maDanhMuc === maDanhMuc ? { ...c, tenDanhMuc: trimmed } : c
+      );
+      localStorage.setItem(STORAGE_KEYS.CUSTOM_CATEGORIES, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const deleteCustomCategory = useCallback((maDanhMuc: string) => {
+    setCustomCategories((prev) => {
+      const next = prev.filter((c) => c.maDanhMuc !== maDanhMuc);
+      localStorage.setItem(STORAGE_KEYS.CUSTOM_CATEGORIES, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   const value = useMemo<AppContextValue>(
     () => ({
       user,
       categories,
+      customCategories,
       serverConfig,
       theme,
       toasts,
@@ -183,7 +279,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       authModalMode,
       setSessionUser,
       logout,
-      updateServerConfig,
       toggleTheme,
       notify,
       dismissToast,
@@ -191,10 +286,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       openAuthModal,
       closeAuthModal,
       refreshCategories,
+      addCustomCategory,
+      updateCustomCategory,
+      deleteCustomCategory,
+      isSystemCategory,
     }),
     [
       user,
       categories,
+      customCategories,
       serverConfig,
       theme,
       toasts,
@@ -202,7 +302,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       authModalMode,
       setSessionUser,
       logout,
-      updateServerConfig,
       toggleTheme,
       notify,
       dismissToast,
@@ -210,6 +309,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       openAuthModal,
       closeAuthModal,
       refreshCategories,
+      addCustomCategory,
+      updateCustomCategory,
+      deleteCustomCategory,
+      isSystemCategory,
     ]
   );
 
@@ -219,7 +322,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 export function useApp(): AppContextValue {
   const ctx = useContext(AppContext);
   if (!ctx) {
-    throw new Error('useApp must be used within an AppProvider');
+    throw new Error('useApp phải được sử dụng bên trong AppProvider');
   }
   return ctx;
 }

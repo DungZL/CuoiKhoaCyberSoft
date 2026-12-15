@@ -23,7 +23,7 @@ httpClient.interceptors.request.use((config) => {
 
 export function extractErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
-    const axiosErr = error as AxiosError< unknown >;
+    const axiosErr = error as AxiosError<unknown>;
     const data = axiosErr.response?.data;
     if (typeof data === 'string' && data.trim().length > 0) {
       return data;
