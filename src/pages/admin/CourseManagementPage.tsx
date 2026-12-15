@@ -1,60 +1,49 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
-  ArrowLeft,
-  BookOpen,
   Edit3,
   Eye,
   Plus,
   RefreshCw,
-  Save,
   Search,
   Trash2,
-  Upload,
   UserCheck,
 } from 'lucide-react';
 import { elearningApi } from '../../api/elearningApi';
 import { extractErrorMessage } from '../../api/httpClient';
+import { CourseForm } from '../../components/CourseForm';
+import { CourseImage } from '../../components/CourseImage';
 import { EnrollmentByCourseModal } from '../../components/EnrollmentByCourseModal';
-import { MA_NHOM_LIST } from '../../config/apiConfig';
+import { Pagination } from '../../components/Pagination';
 import { useApp } from '../../context/AppContext';
 import { KhoaHoc, KhoaHocPayload, NguoiDungItem } from '../../types/elearning';
-import {
-  formatTodayDdMmYyyy,
-  getFallbackCourseImage,
-  stripHtmlTags,
-} from '../../utils/courseHelpers';
+
+const PAGE_SIZE = 8;
 
 export const CourseManagementPage: React.FC = () => {
-  const { categories, serverConfig, user, notify } = useApp();
+  const { categories, serverConfig, notify } = useApp();
+  const location = useLocation();
 
   const [courses, setCourses] = useState<KhoaHoc[]>([]);
   const [gvUsers, setGvUsers] = useState<NguoiDungItem[]>([]);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 8;
   const [loading, setLoading] = useState(true);
 
-  // Enrollment popup (13.1)
   const [enrollModalCourse, setEnrollModalCourse] = useState<KhoaHoc | null>(null);
-
-  // Add / Edit course modal (12)
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(() =>
+    location.pathname.toLowerCase().endsWith('/themkhoahoc')
+  );
   const [editingCourse, setEditingCourse] = useState<KhoaHoc | null>(null);
-
-  const [maKhoaHoc, setMaKhoaHoc] = useState('');
-  const [tenKhoaHoc, setTenKhoaHoc] = useState('');
-  const [maDanhMucKhoaHoc, setMaDanhMucKhoaHoc] = useState('FrontEnd');
-  const [ngayTao, setNgayTao] = useState(formatTodayDdMmYyyy());
-  const [danhGia, setDanhGia] = useState(5);
-  const [luotXem, setLuotXem] = useState(100);
-  const [taiKhoanNguoiTao, setTaiKhoanNguoiTao] = useState('bonnamsau');
-  const [maNhom, setMaNhom] = useState(serverConfig.maNhom || 'GP01');
-  const [hinhAnhName, setHinhAnhName] = useState('khoa-hoc-cybersoft.png');
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [filePreview, setFilePreview] = useState<string>('');
-  const [moTa, setMoTa] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (location.pathname.toLowerCase().endsWith('/themkhoahoc')) {
+      setEditingCourse(null);
+      setFormOpen(true);
+    }
+  }, [location.pathname]);
 
   const loadCourses = useCallback(
     async (keyword = '') => {
@@ -81,7 +70,7 @@ export const CourseManagementPage: React.FC = () => {
     try {
       const allUsers = await elearningApi.layDanhSachNguoiDung(serverConfig.maNhom);
       const gvs = allUsers.filter((u) => u.maLoaiNguoiDung === 'GV' && u.taiKhoan?.trim());
-      setGvUsers(gvs.slice(0, 60));
+      setGvUsers(gvs.slice(0, 80));
     } catch {
       setGvUsers([]);
     }
@@ -99,125 +88,52 @@ export const CourseManagementPage: React.FC = () => {
     );
   }, [courses, categoryFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredCourses.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(filteredCourses.length / PAGE_SIZE));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   const paginatedCourses = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredCourses.slice(start, start + pageSize);
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredCourses.slice(start, start + PAGE_SIZE);
   }, [filteredCourses, currentPage]);
 
-  const openAddForm = () => {
-    setEditingCourse(null);
-    setMaKhoaHoc('');
-    setTenKhoaHoc('');
-    setMaDanhMucKhoaHoc(categories[0]?.maDanhMuc || 'FrontEnd');
-    setNgayTao(formatTodayDdMmYyyy());
-    setDanhGia(5);
-    setLuotXem(100);
-    setTaiKhoanNguoiTao(
-      user?.maLoaiNguoiDung === 'GV'
-        ? user.taiKhoan
-        : gvUsers[0]?.taiKhoan || 'bonnamsau'
-    );
-    setMaNhom(serverConfig.maNhom || 'GP01');
-    setHinhAnhName('khoa-hoc-cybersoft.png');
-    setSelectedFile(null);
-    setFilePreview('');
-    setMoTa('');
-    setFormOpen(true);
-  };
-
-  const openEditForm = (course: KhoaHoc) => {
-    setEditingCourse(course);
-    setMaKhoaHoc(course.maKhoaHoc);
-    setTenKhoaHoc(course.tenKhoaHoc);
-    setMaDanhMucKhoaHoc(
-      course.danhMucKhoaHoc?.maDanhMucKhoahoc || categories[0]?.maDanhMuc || 'FrontEnd'
-    );
-    setNgayTao(course.ngayTao || formatTodayDdMmYyyy());
-    setDanhGia(course.danhGia ?? 5);
-    setLuotXem(course.luotXem ?? 100);
-    setTaiKhoanNguoiTao(
-      course.nguoiTao?.taiKhoan ||
-        (user?.maLoaiNguoiDung === 'GV' ? user.taiKhoan : 'bonnamsau')
-    );
-    setMaNhom(course.maNhom?.toUpperCase() || serverConfig.maNhom || 'GP01');
-    const existingImgName = course.hinhAnh
-      ? course.hinhAnh.split('/').pop() || 'khoa-hoc.png'
-      : 'khoa-hoc.png';
-    setHinhAnhName(existingImgName);
-    setSelectedFile(null);
-    setFilePreview(course.hinhAnh || '');
-    setMoTa(stripHtmlTags(course.moTa));
-    setFormOpen(true);
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    // Theo đúng đặc tả XMind mục 12: "hinhAnh: tên hình ảnh phải lấy tên file từ thẻ input file. Không được tự đặt"
-    setSelectedFile(file);
-    setHinhAnhName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setFilePreview(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleSaveCourse = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!maKhoaHoc.trim() || !tenKhoaHoc.trim() || !moTa.trim()) {
-      notify(
-        'warning',
-        'Thiếu thông tin bắt buộc',
-        'Vui lòng nhập đầy đủ Mã khóa học, Tên khóa học và Mô tả.'
-      );
-      return;
-    }
-
-    const biDanh = tenKhoaHoc
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
-
-    const payload: KhoaHocPayload = {
-      maKhoaHoc: maKhoaHoc.trim(),
-      biDanh: biDanh || maKhoaHoc.trim().toLowerCase(),
-      tenKhoaHoc: tenKhoaHoc.trim(),
-      moTa: moTa.trim(),
-      luotXem: Number(luotXem) || 0,
-      danhGia: Number(danhGia) || 0,
-      hinhAnh: selectedFile ? selectedFile.name : hinhAnhName,
-      maNhom,
-      ngayTao: ngayTao.trim() || formatTodayDdMmYyyy(),
-      maDanhMucKhoaHoc,
-      taiKhoanNguoiTao: taiKhoanNguoiTao.trim() || 'bonnamsau',
-    };
-
+  const handleSaveCourse = async (payload: KhoaHocPayload, selectedFile: File | null) => {
     try {
       setSubmitting(true);
       if (!editingCourse) {
         await elearningApi.themKhoaHoc(payload);
-        // Theo đúng đặc tả XMind: "Lưu ý api upload phải được gọi trong hàm then của thêm hoặc sửa"
-        if (selectedFile) {
-          await elearningApi
-            .uploadHinhAnhKhoaHoc(selectedFile, payload.tenKhoaHoc)
-            .catch(() => null);
-        }
-        notify('success', 'Thêm khóa học thành công!', payload.tenKhoaHoc);
       } else {
         await elearningApi.capNhatKhoaHoc(payload);
-        if (selectedFile) {
-          await elearningApi
-            .uploadHinhAnhKhoaHoc(selectedFile, payload.tenKhoaHoc)
-            .catch(() => null);
+      }
+
+      // Gọi tải lên hình ảnh ngay sau khi thêm hoặc cập nhật khóa học thành công theo đặc tả
+      let uploadFailedReason = '';
+      if (selectedFile) {
+        try {
+          await elearningApi.uploadHinhAnhKhoaHoc(selectedFile, payload.tenKhoaHoc);
+        } catch (uploadErr) {
+          uploadFailedReason = extractErrorMessage(uploadErr);
         }
-        notify('success', 'Cập nhật khóa học thành công!', payload.tenKhoaHoc);
+      }
+
+      if (uploadFailedReason) {
+        notify(
+          'warning',
+          editingCourse
+            ? 'Đã cập nhật khóa học nhưng tải ảnh thất bại'
+            : 'Đã thêm khóa học nhưng tải ảnh thất bại',
+          uploadFailedReason
+        );
+      } else {
+        notify(
+          'success',
+          editingCourse ? 'Cập nhật khóa học thành công!' : 'Thêm khóa học thành công!',
+          payload.tenKhoaHoc
+        );
       }
 
       setFormOpen(false);
@@ -260,7 +176,6 @@ export const CourseManagementPage: React.FC = () => {
         <>
           <div className="admin-page__header">
             <div>
-              <span className="section-eyebrow">MODULE QUẢN TRỊ • API (12 & 13.1)</span>
               <h2>Quản Lý Khóa Học</h2>
             </div>
 
@@ -272,7 +187,14 @@ export const CourseManagementPage: React.FC = () => {
               >
                 <RefreshCw size={15} /> Làm mới
               </button>
-              <button type="button" className="btn btn-primary" onClick={openAddForm}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setEditingCourse(null);
+                  setFormOpen(true);
+                }}
+              >
                 <Plus size={17} /> Thêm khóa học
               </button>
             </div>
@@ -285,7 +207,7 @@ export const CourseManagementPage: React.FC = () => {
                   <Search size={16} />
                   <input
                     type="search"
-                    placeholder="Nhập vào tên khóa học cần tìm..."
+                    placeholder="Nhập tên khóa học cần tìm..."
                     value={searchKeyword}
                     onChange={(e) => setSearchKeyword(e.target.value)}
                   />
@@ -313,7 +235,7 @@ export const CourseManagementPage: React.FC = () => {
             </div>
 
             {loading ? (
-              <div className="loading-state">Đang tải danh sách khóa học từ Server...</div>
+              <div className="loading-state">Đang tải danh sách khóa học từ máy chủ...</div>
             ) : (
               <>
                 <div className="table-responsive">
@@ -338,17 +260,9 @@ export const CourseManagementPage: React.FC = () => {
                         </tr>
                       ) : (
                         paginatedCourses.map((course, idx) => {
-                          const stt = (currentPage - 1) * pageSize + idx + 1;
+                          const stt = (currentPage - 1) * PAGE_SIZE + idx + 1;
                           const catCode =
                             course.danhMucKhoaHoc?.maDanhMucKhoahoc || 'FrontEnd';
-                          const fallback = getFallbackCourseImage(
-                            course.maKhoaHoc,
-                            catCode
-                          );
-                          const imgSrc =
-                            course.hinhAnh && !course.hinhAnh.endsWith('/')
-                              ? course.hinhAnh
-                              : fallback;
                           return (
                             <tr key={course.maKhoaHoc}>
                               <td>{stt}</td>
@@ -365,15 +279,12 @@ export const CourseManagementPage: React.FC = () => {
                                 </div>
                               </td>
                               <td>
-                                <img
-                                  src={imgSrc}
+                                <CourseImage
+                                  src={course.hinhAnh}
+                                  maKhoaHoc={course.maKhoaHoc}
+                                  maDanhMuc={catCode}
                                   alt={course.tenKhoaHoc}
                                   className="table-thumb"
-                                  onError={(e) => {
-                                    if (e.currentTarget.src !== fallback) {
-                                      e.currentTarget.src = fallback;
-                                    }
-                                  }}
                                 />
                               </td>
                               <td>
@@ -399,7 +310,10 @@ export const CourseManagementPage: React.FC = () => {
                                   <button
                                     type="button"
                                     className="btn btn-outline btn-xs"
-                                    onClick={() => openEditForm(course)}
+                                    onClick={() => {
+                                      setEditingCourse(course);
+                                      setFormOpen(true);
+                                    }}
                                   >
                                     <Edit3 size={14} /> Sửa
                                   </button>
@@ -409,7 +323,7 @@ export const CourseManagementPage: React.FC = () => {
                                     onClick={() => handleDeleteCourse(course)}
                                     title="Xóa khóa học"
                                   >
-                                    <Trash2 size={14} /> X
+                                    <Trash2 size={14} /> Xóa
                                   </button>
                                 </div>
                               </td>
@@ -421,229 +335,26 @@ export const CourseManagementPage: React.FC = () => {
                   </table>
                 </div>
 
-                {totalPages > 1 && (
-                  <div className="pagination-bar">
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      disabled={currentPage === 1}
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    >
-                      Trang trước
-                    </button>
-                    <span className="pagination-bar__info">
-                      Trang <strong>{currentPage}</strong> / {totalPages} (Tổng:{' '}
-                      {filteredCourses.length} khóa học)
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      disabled={currentPage === totalPages}
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    >
-                      Trang sau
-                    </button>
-                  </div>
-                )}
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  totalItems={filteredCourses.length}
+                  itemLabel="khóa học"
+                  onPageChange={setCurrentPage}
+                />
               </>
             )}
           </div>
         </>
       ) : (
-        /* Màn hình Thêm / Sửa khóa học theo đúng Wireframe "Them sua khoa hoc" */
-        <div className="content-card">
-          <div className="admin-form-header">
-            <div>
-              <button
-                type="button"
-                className="back-link-btn"
-                onClick={() => setFormOpen(false)}
-              >
-                <ArrowLeft size={16} /> &lt;&lt; Trở lại danh sách khóa học
-              </button>
-              <h2>
-                <BookOpen size={22} />{' '}
-                {editingCourse
-                  ? `Cập Nhật Khóa Học (${editingCourse.maKhoaHoc})`
-                  : 'Thêm Khóa Học Mới'}
-              </h2>
-            </div>
-          </div>
-
-          <form onSubmit={handleSaveCourse} className="admin-course-form">
-            <div className="form-grid">
-              <div className="form-group">
-                <label htmlFor="kh-maKhoaHoc">Mã khóa học *</label>
-                <input
-                  id="kh-maKhoaHoc"
-                  type="text"
-                  placeholder="VD: FE_REACT_2026"
-                  value={maKhoaHoc}
-                  onChange={(e) => setMaKhoaHoc(e.target.value)}
-                  disabled={Boolean(editingCourse)}
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="kh-tenKhoaHoc">Tên khóa học *</label>
-                <input
-                  id="kh-tenKhoaHoc"
-                  type="text"
-                  placeholder="VD: Lập trình React & TypeScript Chuyên Sâu"
-                  value={tenKhoaHoc}
-                  onChange={(e) => setTenKhoaHoc(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="kh-danhMuc">Danh mục khóa học *</label>
-                <select
-                  id="kh-danhMuc"
-                  value={maDanhMucKhoaHoc}
-                  onChange={(e) => setMaDanhMucKhoaHoc(e.target.value)}
-                >
-                  {categories.map((cat) => (
-                    <option key={cat.maDanhMuc} value={cat.maDanhMuc}>
-                      {cat.tenDanhMuc}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="kh-ngayTao">Ngày tạo (dd/MM/yyyy) *</label>
-                <input
-                  id="kh-ngayTao"
-                  type="text"
-                  placeholder="dd/MM/yyyy"
-                  value={ngayTao}
-                  onChange={(e) => setNgayTao(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="kh-danhGia">Đánh giá (0 → 5)</label>
-                <input
-                  id="kh-danhGia"
-                  type="number"
-                  min={0}
-                  max={5}
-                  value={danhGia}
-                  onChange={(e) => setDanhGia(Number(e.target.value))}
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="kh-luotXem">Lượt xem</label>
-                <input
-                  id="kh-luotXem"
-                  type="number"
-                  min={0}
-                  value={luotXem}
-                  onChange={(e) => setLuotXem(Number(e.target.value))}
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="kh-nguoiTao">Người tạo (Tài khoản Giáo vụ - GV)</label>
-                <select
-                  id="kh-nguoiTao"
-                  value={taiKhoanNguoiTao}
-                  onChange={(e) => setTaiKhoanNguoiTao(e.target.value)}
-                >
-                  {user?.maLoaiNguoiDung === 'GV' && (
-                    <option value={user.taiKhoan}>
-                      {user.hoTen} ({user.taiKhoan} - Đang đăng nhập)
-                    </option>
-                  )}
-                  <option value="bonnamsau">Đức Nguyễn (bonnamsau - GV)</option>
-                  {gvUsers
-                    .filter((g) => g.taiKhoan !== 'bonnamsau' && g.taiKhoan !== user?.taiKhoan)
-                    .map((g) => (
-                      <option key={g.taiKhoan} value={g.taiKhoan}>
-                        {g.hoTen || g.taiKhoan} ({g.taiKhoan})
-                      </option>
-                    ))}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="kh-maNhom">Mã nhóm (GP01 → GP15)</label>
-                <select
-                  id="kh-maNhom"
-                  value={maNhom}
-                  onChange={(e) => setMaNhom(e.target.value)}
-                >
-                  {MA_NHOM_LIST.map((g) => (
-                    <option key={g} value={g}>
-                      {g}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group form-group--full">
-                <label htmlFor="kh-file">
-                  Hình ảnh (.jpg, .png, .jpeg — Tự động lấy filename từ thẻ input file)
-                </label>
-                <div className="upload-box">
-                  <label htmlFor="kh-file" className="btn btn-outline btn-sm">
-                    <Upload size={15} /> Chọn file hình ảnh
-                  </label>
-                  <input
-                    id="kh-file"
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.webp"
-                    onChange={handleFileChange}
-                  />
-                  <span className="upload-filename">
-                    File hiện tại: <code>{hinhAnhName}</code>
-                  </span>
-                  {filePreview && (
-                    <img
-                      src={filePreview}
-                      alt="Preview"
-                      className="upload-preview-thumb"
-                    />
-                  )}
-                </div>
-              </div>
-
-              <div className="form-group form-group--full">
-                <label htmlFor="kh-moTa">Mô tả khóa học *</label>
-                <textarea
-                  id="kh-moTa"
-                  rows={5}
-                  placeholder="Nhập nội dung giới thiệu chi tiết và đề cương tóm tắt của khóa học..."
-                  value={moTa}
-                  onChange={(e) => setMoTa(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="admin-form-footer">
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => setFormOpen(false)}
-              >
-                &lt;&lt; Trở lại
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={submitting}>
-                <Save size={16} />
-                {submitting
-                  ? 'Đang lưu...'
-                  : editingCourse
-                  ? 'Lưu cập nhật'
-                  : 'Thêm khóa học'}
-              </button>
-            </div>
-          </form>
-        </div>
+        <CourseForm
+          key={editingCourse?.maKhoaHoc || 'new-course'}
+          editingCourse={editingCourse}
+          gvUsers={gvUsers}
+          submitting={submitting}
+          onBack={() => setFormOpen(false)}
+          onSubmit={handleSaveCourse}
+        />
       )}
 
       <EnrollmentByCourseModal

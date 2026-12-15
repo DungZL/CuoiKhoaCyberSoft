@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ArrowRight,
   KeyRound,
@@ -12,8 +12,13 @@ import {
 } from 'lucide-react';
 import { elearningApi } from '../api/elearningApi';
 import { extractErrorMessage } from '../api/httpClient';
-import { MA_NHOM_LIST } from '../config/apiConfig';
+import {
+  DEMO_GV_ACCOUNT,
+  DEMO_HV_ACCOUNT,
+  MA_NHOM_LIST,
+} from '../config/apiConfig';
 import { useApp } from '../context/AppContext';
+import { validateAuthForm } from '../utils/validators';
 
 interface AuthFormProps {
   initialMode: 'login' | 'register';
@@ -46,73 +51,64 @@ export const AuthForm: React.FC<AuthFormProps> = ({
     onSwitchMode?.(nextMode);
   };
 
-  const validate = (): boolean => {
-    const nextErrors: Record<string, string> = {};
-
-    if (!taiKhoan.trim()) {
-      nextErrors.taiKhoan = 'Tài khoản không được để trống.';
-    } else if (taiKhoan.trim().length < 2) {
-      nextErrors.taiKhoan = 'Tài khoản phải có ít nhất 2 ký tự.';
-    }
-
-    if (!matKhau) {
-      nextErrors.matKhau = 'Mật khẩu không được để trống.';
-    } else if (matKhau.length < 4) {
-      nextErrors.matKhau = 'Mật khẩu phải từ 4 ký tự trở lên.';
-    }
-
-    if (mode === 'register') {
-      if (nhapLaiMatKhau !== matKhau) {
-        nextErrors.nhapLaiMatKhau = 'Mật khẩu nhập lại không khớp.';
+  const performLogin = useCallback(
+    async (username: string, password: string) => {
+      try {
+        setSubmitting(true);
+        const session = await elearningApi.dangNhap({
+          taiKhoan: username.trim(),
+          matKhau: password,
+        });
+        setSessionUser(session);
+        notify(
+          'success',
+          `Chào mừng ${session.hoTen || session.taiKhoan}!`,
+          `Đăng nhập thành công với vai trò ${
+            session.maLoaiNguoiDung === 'GV' ? 'Giáo vụ' : 'Học viên'
+          }.`
+        );
+        onSuccess?.();
+      } catch (err) {
+        notify('error', 'Đăng nhập thất bại', extractErrorMessage(err));
+      } finally {
+        setSubmitting(false);
       }
-      if (!hoTen.trim()) {
-        nextErrors.hoTen = 'Họ tên không được để trống.';
-      }
-      if (!email.trim()) {
-        nextErrors.email = 'Email không được để trống.';
-      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-        nextErrors.email = 'Định dạng Email không hợp lệ.';
-      }
-      if (!soDT.trim()) {
-        nextErrors.soDT = 'Số điện thoại không được để trống.';
-      } else if (!/^[0-9+]{8,15}$/.test(soDT.trim())) {
-        nextErrors.soDT = 'Số điện thoại phải từ 8 đến 15 chữ số.';
-      }
-    }
+    },
+    [notify, onSuccess, setSessionUser]
+  );
 
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  };
+  const handleQuickLogin = useCallback(
+    async (role: 'GV' | 'HV') => {
+      if (submitting) return;
+      const account = role === 'GV' ? DEMO_GV_ACCOUNT : DEMO_HV_ACCOUNT;
+      setTaiKhoan(account.taiKhoan);
+      setMatKhau(account.matKhau);
+      setErrors({});
+      await performLogin(account.taiKhoan, account.matKhau);
+    },
+    [performLogin, submitting]
+  );
 
-  const performLogin = async (username: string, password: string) => {
-    try {
-      setSubmitting(true);
-      const session = await elearningApi.dangNhap({
-        taiKhoan: username.trim(),
-        matKhau: password,
-      });
-      setSessionUser({
-        ...session,
-        matKhau: password,
-      });
-      notify(
-        'success',
-        `Chào mừng ${session.hoTen || session.taiKhoan}!`,
-        `Đăng nhập thành công với quyền ${
-          session.maLoaiNguoiDung === 'GV' ? 'Giáo vụ (Admin)' : 'Học viên'
-        }.`
-      );
-      onSuccess?.();
-    } catch (err) {
-      notify('error', 'Đăng nhập thất bại', extractErrorMessage(err));
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  useEffect(() => {
+    if (mode !== 'login') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'g') {
+        event.preventDefault();
+        void handleQuickLogin('GV');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mode, handleQuickLogin]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    const validationErrors = validateAuthForm(
+      { taiKhoan, matKhau, nhapLaiMatKhau, hoTen, email, soDT },
+      mode
+    );
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) return;
 
     if (mode === 'login') {
       await performLogin(taiKhoan, matKhau);
@@ -142,17 +138,6 @@ export const AuthForm: React.FC<AuthFormProps> = ({
     }
   };
 
-  const handleQuickDemoLogin = async (role: 'GV' | 'HV') => {
-    const account =
-      role === 'GV'
-        ? { user: 'bonnamsau', pass: 'bonnamsau' }
-        : { user: 'vuachua1', pass: '123456' };
-    setTaiKhoan(account.user);
-    setMatKhau(account.pass);
-    setErrors({});
-    await performLogin(account.user, account.pass);
-  };
-
   return (
     <div className="auth-card">
       <div className="auth-card__tabs">
@@ -173,48 +158,26 @@ export const AuthForm: React.FC<AuthFormProps> = ({
       </div>
 
       <div className="auth-card__header">
-        <h2>{mode === 'login' ? 'ĐĂNG NHẬP HỆ THỐNG' : 'ĐĂNG KÝ TÀI KHOẢN'}</h2>
+        <h2 id="auth-modal-heading">
+          {mode === 'login' ? 'ĐĂNG NHẬP HỆ THỐNG' : 'ĐĂNG KÝ TÀI KHOẢN'}
+        </h2>
         <p>
           {mode === 'login'
-            ? 'Truy cập kho khóa học lập trình thực chiến & bảng điều khiển quản trị Cybersoft.'
-            : 'Tạo tài khoản Học viên (HV) để đăng ký khóa học và theo dõi lộ trình học tập.'}
+            ? 'Truy cập kho khóa học lập trình thực chiến và bảng quản trị trung tâm Cybersoft.'
+            : 'Tạo tài khoản Học viên mới để ghi danh khóa học và theo dõi tiến độ học tập.'}
         </p>
       </div>
 
-      {mode === 'login' && (
-        <div className="demo-login-box">
-          <span className="demo-login-box__label">Đăng nhập nhanh tài khoản thật trên Server:</span>
-          <div className="demo-login-box__actions">
-            <button
-              type="button"
-              className="btn btn-demo-gv"
-              onClick={() => handleQuickDemoLogin('GV')}
-              disabled={submitting}
-            >
-              <ShieldCheck size={15} /> Giáo vụ Admin (GV)
-            </button>
-            <button
-              type="button"
-              className="btn btn-demo-hv"
-              onClick={() => handleQuickDemoLogin('HV')}
-              disabled={submitting}
-            >
-              <UserCheck size={15} /> Học viên (HV)
-            </button>
-          </div>
-        </div>
-      )}
-
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <div className="form-grid">
-          <div className="form-group">
+          <div className={`form-group ${mode === 'login' ? 'form-group--full' : ''}`}>
             <label htmlFor="auth-taiKhoan">Tài khoản *</label>
             <div className="input-with-icon">
               <User size={16} />
               <input
                 id="auth-taiKhoan"
                 type="text"
-                placeholder="Nhập tài khoản..."
+                placeholder="Nhập tên tài khoản..."
                 value={taiKhoan}
                 onChange={(e) => setTaiKhoan(e.target.value)}
               />
@@ -224,7 +187,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
 
           {mode === 'register' && (
             <div className="form-group">
-              <label htmlFor="auth-hoTen">Họ tên *</label>
+              <label htmlFor="auth-hoTen">Họ và tên *</label>
               <div className="input-with-icon">
                 <UserCheck size={16} />
                 <input
@@ -239,7 +202,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
             </div>
           )}
 
-          <div className="form-group">
+          <div className={`form-group ${mode === 'login' ? 'form-group--full' : ''}`}>
             <label htmlFor="auth-matKhau">Mật khẩu *</label>
             <div className="input-with-icon">
               <Lock size={16} />
@@ -274,13 +237,13 @@ export const AuthForm: React.FC<AuthFormProps> = ({
               </div>
 
               <div className="form-group">
-                <label htmlFor="auth-email">Email *</label>
+                <label htmlFor="auth-email">Thư điện tử *</label>
                 <div className="input-with-icon">
                   <Mail size={16} />
                   <input
                     id="auth-email"
                     type="email"
-                    placeholder="example@gmail.com"
+                    placeholder="tenban@gmail.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
@@ -336,9 +299,35 @@ export const AuthForm: React.FC<AuthFormProps> = ({
             onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
           >
             {mode === 'login' ? 'Chưa có tài khoản? Đăng ký' : 'Đã có tài khoản? Đăng nhập'}{' '}
-            <ArrowRight size={15} />
+            <ArrowRight size={15} aria-hidden="true" />
           </button>
         </div>
+
+        {mode === 'login' && (
+          <div className="quick-login-box">
+            <span className="quick-login-box__title">
+              Đăng nhập nhanh tài khoản thật trên hệ thống:
+            </span>
+            <div className="quick-login-box__grid">
+              <button
+                type="button"
+                className="quick-login-btn quick-login-btn--gv"
+                onClick={() => void handleQuickLogin('GV')}
+                disabled={submitting}
+              >
+                <ShieldCheck size={16} aria-hidden="true" /> Giáo vụ Admin (GV)
+              </button>
+              <button
+                type="button"
+                className="quick-login-btn quick-login-btn--hv"
+                onClick={() => void handleQuickLogin('HV')}
+                disabled={submitting}
+              >
+                <UserCheck size={16} aria-hidden="true" /> Học viên (HV)
+              </button>
+            </div>
+          </div>
+        )}
       </form>
     </div>
   );

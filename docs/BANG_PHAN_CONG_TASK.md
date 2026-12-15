@@ -1,14 +1,19 @@
-# Bảng Phân Chia Task & Quản Lý Tiến Độ Dự Án E-Learning Cybersoft
+# Bảng Phân Công Công Việc Nhóm — Dự Án E-Learning Cybersoft
 
-| Mã Task | Phân hệ | Nội dung công việc | API liên quan | Trạng thái |
-| :--- | :--- | :--- | :--- | :--- |
-| **EL-01** | Core & Config | Khởi tạo cấu trúc dự án React + TypeScript + SASS, cấu hình Axios Interceptor & Domain Server động (`apiConfig.ts`) | Toàn bộ API | Hoàn thành (100%) |
-| **EL-02** | Home Template | Xây dựng Header, Dropdown Danh mục, Thanh tìm kiếm, Hero Banner, Danh sách 8 khóa học mới nhất & Bộ lọc danh mục | API 1, API 2 | Hoàn thành (100%) |
-| **EL-03** | Course Catalog | Xây dựng trang Khóa học theo danh mục (`/danh-muc/:maDanhMuc`) và trang Tìm kiếm & Phân trang (`/tim-kiem`) | API 1, API 3 | Hoàn thành (100%) |
-| **EL-04** | Course Detail | Xây dựng trang Chi tiết khóa học (`/chi-tiet/:maKhoaHoc`), Đăng ký khóa học, Hủy ghi danh, Trình phát bài giảng & Đề cương | API 1.1, API 7, API 8 | Hoàn thành (100%) |
-| **EL-05** | Authentication | Xây dựng Đăng nhập & Đăng ký (Trang riêng + Popup Modal), Validation dữ liệu, Lưu `localStorage` & 1-Click Demo Login | API 4, API 5 | Hoàn thành (100%) |
-| **EL-06** | User Profile | Xây dựng trang Thông tin tài khoản 2 Tabs (`THÔNG TIN CÁ NHÂN` & `KHÓA HỌC CỦA TÔI`), Cập nhật thông tin, Tìm kiếm & Sắp xếp ES6 | API 6, API 8, API 9, API 10 | Hoàn thành (100%) |
-| **EL-07** | Admin Users | Xây dựng Quản lý người dùng (`/admin/quan-ly-nguoi-dung`): Tìm kiếm, Phân trang, Thêm/Sửa/Xóa người dùng (`GV`/`HV`) | API 11 | Hoàn thành (100%) |
-| **EL-08** | Admin Courses | Xây dựng Quản lý khóa học (`/admin/quan-ly-khoa-hoc`): Thêm/Sửa/Xóa khóa học, lấy `file.name` từ input file & Upload hình ảnh trong `.then()` | API 12 | Hoàn thành (100%) |
-| **EL-09** | Admin Enrollment | Xây dựng Popup Ghi danh theo Khóa học (13.1) & Ghi danh theo Người dùng (13.2) + Trang Quản lý ghi danh tập trung | API 13.1.1 → 13.1.5, API 13.2.1 → 13.2.5 | Hoàn thành (100%) |
-| **EL-10** | Extended & UI/UX | Xây dựng Quản lý Đề cương & Bài học (`QuanLyBaiHoc` / `TaoDeCuong`), Dark/Light Mode, Responsive Desktop / iPad / iPhone | Mở rộng | Hoàn thành (100%) |
+- **Thành viên thực hiện:** Thái Thành Hưng, Nguyễn Hoàng Liêm
+- **Tệp Excel phân công chi tiết:** [BANG_PHAN_CONG_TASK.csv](./BANG_PHAN_CONG_TASK.csv) *(định dạng UTF-8 BOM, mở trực tiếp bằng Microsoft Excel không lỗi font tiếng Việt)*
+
+| Mã Task | Phân hệ | Nội dung công việc | API liên quan | Người phụ trách | Ngày bắt đầu | Ngày kết thúc | Tiến độ | Trạng thái | Ghi chú |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
+| **EL-01** | Core & Cấu hình | Khởi tạo React + TypeScript + SASS (`style.scss`, `_mixins.scss`), Axios Interceptor, cấu hình `elearningnew` và `TokenCybersoft` động | Toàn bộ API | Thái Thành Hưng | 01/11/2026 | 04/11/2026 | 100% | Hoàn thành | Hỗ trợ chuyển đổi máy chủ & nhóm GP01-GP15 |
+| **EL-02** | Giao diện chính | Xây dựng `SiteHeader`, `SiteFooter`, Dropdown danh mục, Hero Banner, 8 khóa học mới nhất và bộ lọc chuyên ngành | API 1, API 2 | Thái Thành Hưng | 05/11/2026 | 08/11/2026 | 100% | Hoàn thành | Đồng bộ tìm kiếm URL & 100% tiếng Việt |
+| **EL-03** | Danh mục & Tìm kiếm | Xây dựng trang Khóa học theo danh mục (`/danh-muc/:maDanhMuc`, `/DanhMucKhoaHoc?MaDanhMuc=...`), Tìm kiếm và component `Pagination` đánh số trang | API 1, API 3 | Nguyễn Hoàng Liêm | 05/11/2026 | 09/11/2026 | 100% | Hoàn thành | Hỗ trợ lọc, sắp xếp và phân trang chuẩn wireframe |
+| **EL-04** | Chi tiết khóa học | Xây dựng trang Chi tiết khóa học, hiển thị mô tả HTML an toàn (DOMPurify), Đăng ký/Hủy ghi danh và trình phát bài giảng | API 1.1, API 7, API 8 | Thái Thành Hưng | 09/11/2026 | 13/11/2026 | 100% | Hoàn thành | Lưu tiến độ bài học tách biệt theo tài khoản |
+| **EL-05** | Xác thực & Phân quyền | Xây dựng Đăng nhập/Đăng ký (trang riêng + Popup), bộ `validators.ts`, Route Guard trang Quản trị và 1 nút đăng nhập nhanh Giáo vụ | API 4, API 5 | Nguyễn Hoàng Liêm | 10/11/2026 | 14/11/2026 | 100% | Hoàn thành | Không lưu mật khẩu plain-text trong localStorage |
+| **EL-06** | Hồ sơ cá nhân | Xây dựng trang Thông tin tài khoản 2 tab (`ProfileInfoTab`, `MyCoursesTab`), kiểm tra dữ liệu cập nhật, tìm kiếm/sắp xếp và phân trang khóa học | API 6, API 8, API 9, API 10 | Nguyễn Hoàng Liêm | 15/11/2026 | 18/11/2026 | 100% | Hoàn thành | Có hộp thoại xác nhận khi hủy ghi danh |
+| **EL-07** | Quản lý người dùng | Xây dựng `UserManagementPage` & `UserForm`: tìm kiếm, lọc vai trò, phân trang, thêm/sửa/xóa tài khoản Giáo vụ và Học viên | API 11 | Thái Thành Hưng | 14/11/2026 | 18/11/2026 | 100% | Hoàn thành | Đầy đủ validation tài khoản, email, SĐT |
+| **EL-08** | Quản lý khóa học | Xây dựng `CourseManagementPage` & `CourseForm`: thêm/sửa/xóa, bắt buộc chọn tệp ảnh, tải ảnh sau khi lưu và tích hợp CKEditor 5 | API 12 | Nguyễn Hoàng Liêm | 19/11/2026 | 24/11/2026 | 100% | Hoàn thành | CKEditor giao diện tiếng Việt, báo lỗi upload rõ ràng |
+| **EL-09** | Quản lý ghi danh | Xây dựng popup ghi danh 2 chiều (`EnrollmentByCourseModal`, `EnrollmentByUserModal`) và trang Ghi danh tập trung | API 13.1.1 → 13.2.5 | Thái Thành Hưng | 19/11/2026 | 24/11/2026 | 100% | Hoàn thành | Phân trang trong popup, reset chọn khi lọc rỗng |
+| **EL-10** | Mở rộng: Danh mục & Đề cương | Xây dựng `CategoryManagementPage` (CRUD danh mục mở rộng) và `SyllabusManagementPage` (chương, bài học, video URL, mô tả, học thử) | Mở rộng | Nguyễn Hoàng Liêm | 25/11/2026 | 28/11/2026 | 100% | Hoàn thành | Đồng bộ trực tiếp với giao diện học viên |
+| **EL-11** | Responsive & Kiểm thử | Hoàn thiện Responsive Desktop/iPad/iPhone (menu trượt Admin mobile), chế độ Sáng/Tối, dọn Clean Code và bộ kiểm thử Vitest | Toàn hệ thống | Thái Thành Hưng | 25/11/2026 | 30/11/2026 | 100% | Hoàn thành | 21/21 unit test pass, build 0 cảnh báo |
+| **EL-12** | Wireframe, Deploy & Demo | Hoàn thiện Wireframe nhóm (Figma/Balsamiq), triển khai lên Vercel, quay video YouTube demo và cập nhật README nộp bài | Nộp dự án | Nguyễn Hoàng Liêm | 01/12/2026 | 15/12/2026 | 80% | Đang hoàn thiện | Cần gắn link Vercel, YouTube và Wireframe nhóm |
