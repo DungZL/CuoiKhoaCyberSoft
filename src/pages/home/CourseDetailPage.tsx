@@ -11,7 +11,6 @@ import {
   GraduationCap,
   Heart,
   Layers,
-  PlayCircle,
   Sparkles,
   Star,
   Trash2,
@@ -20,13 +19,14 @@ import {
 import { elearningApi } from '../../api/elearningApi';
 import { extractErrorMessage } from '../../api/httpClient';
 import { CourseCard } from '../../components/CourseCard';
-import { STORAGE_KEYS } from '../../config/apiConfig';
+import { CourseImage } from '../../components/CourseImage';
+import { CourseSyllabusPlayer } from '../../components/CourseSyllabusPlayer';
 import { useApp } from '../../context/AppContext';
-import { BaiHocItem, KhoaHoc } from '../../types/elearning';
+import { KhoaHoc } from '../../types/elearning';
 import {
   CATEGORY_META,
   getCourseSyllabus,
-  getFallbackCourseImage,
+  sanitizeHtml,
   stripHtmlTags,
 } from '../../utils/courseHelpers';
 
@@ -40,16 +40,6 @@ export const CourseDetailPage: React.FC = () => {
   const [isEnrolled, setIsEnrolled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
-
-  const [activeLesson, setActiveLesson] = useState<BaiHocItem | null>(null);
-  const [completedLessons, setCompletedLessons] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEYS.LESSON_PROGRESS);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  });
 
   const loadCourseData = useCallback(async () => {
     if (!maKhoaHoc) return;
@@ -87,7 +77,7 @@ export const CourseDetailPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [maKhoaHoc, serverConfig.maNhom, user, notify]);
+  }, [maKhoaHoc, serverConfig.maNhom, serverConfig.baseUrl, user, notify]);
 
   useEffect(() => {
     loadCourseData();
@@ -95,22 +85,10 @@ export const CourseDetailPage: React.FC = () => {
   }, [loadCourseData]);
 
   const syllabus = useMemo(() => (course ? getCourseSyllabus(course) : []), [course]);
-
-  useEffect(() => {
-    if (syllabus.length > 0 && syllabus[0].danhSachBaiHoc.length > 0) {
-      setActiveLesson(syllabus[0].danhSachBaiHoc[0]);
-    }
-  }, [syllabus]);
-
-  const toggleLessonComplete = (lessonId: string) => {
-    setCompletedLessons((prev) => {
-      const next = prev.includes(lessonId)
-        ? prev.filter((id) => id !== lessonId)
-        : [...prev, lessonId];
-      localStorage.setItem(STORAGE_KEYS.LESSON_PROGRESS, JSON.stringify(next));
-      return next;
-    });
-  };
+  const safeDescriptionHtml = useMemo(
+    () => (course?.moTa ? sanitizeHtml(course.moTa) : ''),
+    [course?.moTa]
+  );
 
   if (loading) {
     return (
@@ -140,18 +118,10 @@ export const CourseDetailPage: React.FC = () => {
     course.danhMucKhoaHoc?.tenDanhMucKhoaHoc ||
     CATEGORY_META[maDanhMuc]?.shortLabel ||
     'Lập trình chuyên sâu';
-  const fallbackImg = getFallbackCourseImage(course.maKhoaHoc, maDanhMuc);
-  const bannerImg =
-    course.hinhAnh && !course.hinhAnh.endsWith('/') ? course.hinhAnh : fallbackImg;
   const isBookmarked = bookmarks.includes(course.maKhoaHoc);
-
   const totalLessons = syllabus.reduce((acc, ch) => acc + ch.danhSachBaiHoc.length, 0);
-  const completedInCourse = syllabus.reduce(
-    (acc, ch) =>
-      acc +
-      ch.danhSachBaiHoc.filter((b) => completedLessons.includes(b.id)).length,
-    0
-  );
+  const ratingScore =
+    typeof course.danhGia === 'number' && course.danhGia > 0 ? course.danhGia : 4.9;
 
   const handleEnroll = async () => {
     if (!user) {
@@ -176,6 +146,11 @@ export const CourseDetailPage: React.FC = () => {
 
   const handleCancelEnroll = async () => {
     if (!user) return;
+    const confirmed = window.confirm(
+      `Bạn có chắc chắn muốn hủy ghi danh khóa học "${course.tenKhoaHoc}"?`
+    );
+    if (!confirmed) return;
+
     try {
       setActionLoading(true);
       const msg = await elearningApi.huyGhiDanh({
@@ -193,7 +168,6 @@ export const CourseDetailPage: React.FC = () => {
 
   return (
     <div className="course-detail-page">
-      {/* Hero Banner */}
       <section className="detail-hero">
         <div className="container">
           <Link to="/" className="back-link">
@@ -209,7 +183,7 @@ export const CourseDetailPage: React.FC = () => {
                 >
                   <Layers size={14} /> {tenDanhMuc}
                 </Link>
-                <span className="badge-pill">Mã KH: {course.maKhoaHoc}</span>
+                <span className="badge-pill">Mã khóa học: {course.maKhoaHoc}</span>
                 <span className="badge-pill">Nhóm: {course.maNhom || serverConfig.maNhom}</span>
               </div>
 
@@ -224,7 +198,7 @@ export const CourseDetailPage: React.FC = () => {
               <div className="detail-hero__meta">
                 <span>
                   <Star size={16} fill="#f59e0b" color="#f59e0b" />
-                  <strong>4.9</strong> (Đánh giá học viên)
+                  <strong>{ratingScore.toFixed(1)}</strong> (Đánh giá học viên)
                 </span>
                 <span>
                   <Eye size={16} />
@@ -234,7 +208,7 @@ export const CourseDetailPage: React.FC = () => {
                   <User size={16} />
                   Giảng viên:{' '}
                   <strong>
-                    {course.nguoiTao?.hoTen || course.nguoiTao?.taiKhoan || 'Cybersoft Mentor'}
+                    {course.nguoiTao?.hoTen || course.nguoiTao?.taiKhoan || 'Giảng viên Cybersoft'}
                   </strong>
                 </span>
                 {course.ngayTao && (
@@ -246,18 +220,14 @@ export const CourseDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Sidebar Card */}
             <aside className="detail-enroll-card">
               <div className="detail-enroll-card__media">
-                <img
-                  src={bannerImg}
+                <CourseImage
+                  src={course.hinhAnh}
+                  maKhoaHoc={course.maKhoaHoc}
+                  maDanhMuc={maDanhMuc}
                   alt={course.tenKhoaHoc}
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    if (target.src !== fallbackImg) {
-                      target.src = fallbackImg;
-                    }
-                  }}
+                  loading="eager"
                 />
               </div>
 
@@ -280,7 +250,7 @@ export const CourseDetailPage: React.FC = () => {
                       disabled={actionLoading}
                     >
                       <GraduationCap size={18} />
-                      {actionLoading ? 'Đang xử lý...' : 'Đăng ký khóa học (API 7)'}
+                      {actionLoading ? 'Đang xử lý...' : 'Đăng ký khóa học'}
                     </button>
                   ) : (
                     <button
@@ -290,7 +260,7 @@ export const CourseDetailPage: React.FC = () => {
                       disabled={actionLoading}
                     >
                       <Trash2 size={17} />
-                      {actionLoading ? 'Đang hủy...' : 'Hủy ghi danh khóa học (API 8)'}
+                      {actionLoading ? 'Đang hủy...' : 'Hủy ghi danh khóa học'}
                     </button>
                   )}
 
@@ -309,7 +279,7 @@ export const CourseDetailPage: React.FC = () => {
                     <Clock size={15} /> Truy cập trọn đời {totalLessons} bài giảng tiêu chuẩn
                   </li>
                   <li>
-                    <Sparkles size={15} /> Thực hành trực tiếp với Source Code & Đề cương
+                    <Sparkles size={15} /> Thực hành trực tiếp với mã nguồn mẫu và đề cương
                   </li>
                   <li>
                     <Award size={15} /> Chứng nhận hoàn thành khóa học Cybersoft
@@ -321,145 +291,100 @@ export const CourseDetailPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Main Content & Syllabus */}
       <section className="container section-block">
         <div className="detail-body-grid">
           <div className="detail-body-main">
-            {/* Giới thiệu khóa học */}
             <div className="content-card">
-              <h2>Giới thiệu khóa học (Phần mô tả của khóa học)</h2>
+              <h2>Giới Thiệu &amp; Mục Tiêu Đào Tạo</h2>
+
+              <div className="course-overview-strip">
+                <div className="overview-stat-tile">
+                  <span className="overview-stat-tile__icon" aria-hidden="true">
+                    <GraduationCap size={18} />
+                  </span>
+                  <div>
+                    <small>Trình độ phù hợp</small>
+                    <strong>Cơ bản → Chuyên sâu</strong>
+                  </div>
+                </div>
+                <div className="overview-stat-tile">
+                  <span className="overview-stat-tile__icon" aria-hidden="true">
+                    <Clock size={18} />
+                  </span>
+                  <div>
+                    <small>Khối lượng bài học</small>
+                    <strong>{totalLessons} bài giảng video</strong>
+                  </div>
+                </div>
+                <div className="overview-stat-tile">
+                  <span className="overview-stat-tile__icon" aria-hidden="true">
+                    <Sparkles size={18} />
+                  </span>
+                  <div>
+                    <small>Hình thức học</small>
+                    <strong>Trực tuyến trọn đời</strong>
+                  </div>
+                </div>
+                <div className="overview-stat-tile">
+                  <span className="overview-stat-tile__icon" aria-hidden="true">
+                    <Award size={18} />
+                  </span>
+                  <div>
+                    <small>Chứng nhận</small>
+                    <strong>Cấp chứng chỉ hoàn thành</strong>
+                  </div>
+                </div>
+              </div>
+
               <div className="prose-box">
-                <p>
-                  {stripHtmlTags(course.moTa) ||
-                    `Khóa học "${course.tenKhoaHoc}" được thiết kế dành cho học viên mong muốn nắm vững kiến thức chuyên môn và kỹ năng thực hành thực tế theo tiêu chuẩn doanh nghiệp.`}
-                </p>
+                {safeDescriptionHtml ? (
+                  <div
+                    className="prose-rich-html"
+                    dangerouslySetInnerHTML={{ __html: safeDescriptionHtml }}
+                  />
+                ) : (
+                  <p>
+                    Khóa học &quot;{course.tenKhoaHoc}&quot; được thiết kế dành cho học viên
+                    mong muốn nắm vững kiến thức chuyên môn và kỹ năng thực hành thực tế theo
+                    tiêu chuẩn doanh nghiệp.
+                  </p>
+                )}
+
                 <div className="learning-outcomes">
                   <h3>Bạn sẽ đạt được gì sau khóa học này?</h3>
                   <div className="outcomes-grid">
                     <div className="outcome-item">
                       <CheckCircle2 size={17} />
-                      <span>Nắm vững tư duy thiết kế kiến trúc và cấu trúc thư mục chuẩn Clean Code</span>
+                      <span>Nắm vững tư duy thiết kế kiến trúc và cấu trúc thư mục mã nguồn sạch</span>
                     </div>
                     <div className="outcome-item">
                       <CheckCircle2 size={17} />
-                      <span>Thành thạo quy trình kết nối RESTful API, xác thực JWT và phân quyền</span>
+                      <span>Thành thạo quy trình kết nối dịch vụ dữ liệu, xác thực và phân quyền</span>
                     </div>
                     <div className="outcome-item">
                       <CheckCircle2 size={17} />
-                      <span>Thiết kế giao diện UI/UX mượt mà, chuẩn Responsive trên mọi thiết bị</span>
+                      <span>Thiết kế giao diện mượt mà, thích ứng tốt trên mọi thiết bị</span>
                     </div>
                     <div className="outcome-item">
                       <CheckCircle2 size={17} />
-                      <span>Tự tin hoàn thiện dự án thực tế và triển khai lên môi trường Production</span>
+                      <span>Tự tin hoàn thiện đồ án thực tế và triển khai ứng dụng lên mạng</span>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Tính năng mở rộng: Đề cương khóa học & Trình phát bài giảng (QuanLyBaiHoc / TaoDeCuong) */}
-            <div className="content-card">
-              <div className="syllabus-header">
-                <div>
-                  <span className="section-eyebrow">
-                    <PlayCircle size={14} /> TÍNH NĂNG MỞ RỘNG • ĐỀ CƯƠNG & BÀI HỌC
-                  </span>
-                  <h2>Nội Dung Bài Giảng & Học Thử Trực Tuyến</h2>
-                </div>
-                <div className="syllabus-progress-pill">
-                  Tiến độ: <strong>{completedInCourse}</strong> / {totalLessons} bài học
-                </div>
-              </div>
-
-              {activeLesson && (
-                <div className="video-player-box">
-                  <video
-                    key={activeLesson.videoUrl}
-                    controls
-                    preload="metadata"
-                    className="course-video-element"
-                  >
-                    <source src={activeLesson.videoUrl} type="video/mp4" />
-                  </video>
-                  <div className="video-player-box__info">
-                    <div>
-                      <strong>{activeLesson.tieuDe}</strong>
-                      <p>{activeLesson.moTa}</p>
-                    </div>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${
-                        completedLessons.includes(activeLesson.id)
-                          ? 'btn-success'
-                          : 'btn-outline'
-                      }`}
-                      onClick={() => toggleLessonComplete(activeLesson.id)}
-                    >
-                      <CheckCircle2 size={15} />
-                      {completedLessons.includes(activeLesson.id)
-                        ? 'Đã hoàn thành'
-                        : 'Đánh dấu hoàn thành'}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div className="syllabus-chapters">
-                {syllabus.map((chapter) => (
-                  <div key={chapter.id} className="chapter-card">
-                    <div className="chapter-card__head">
-                      <h3>{chapter.tenChuong}</h3>
-                      <span>{chapter.danhSachBaiHoc.length} bài học</span>
-                    </div>
-                    <div className="chapter-card__lessons">
-                      {chapter.danhSachBaiHoc.map((lesson) => {
-                        const isDone = completedLessons.includes(lesson.id);
-                        const isPlaying = activeLesson?.id === lesson.id;
-                        return (
-                          <div
-                            key={lesson.id}
-                            className={`lesson-row ${isPlaying ? 'active' : ''}`}
-                          >
-                            <button
-                              type="button"
-                              className="lesson-row__play"
-                              onClick={() => setActiveLesson(lesson)}
-                            >
-                              <PlayCircle size={18} />
-                              <div>
-                                <strong>{lesson.tieuDe}</strong>
-                                <small>{lesson.moTa}</small>
-                              </div>
-                            </button>
-
-                            <div className="lesson-row__right">
-                              <span className="lesson-duration">{lesson.thoiLuong}</span>
-                              <button
-                                type="button"
-                                className={`lesson-check ${isDone ? 'done' : ''}`}
-                                onClick={() => toggleLessonComplete(lesson.id)}
-                                title="Đánh dấu hoàn thành"
-                              >
-                                <CheckCircle2 size={16} />
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <CourseSyllabusPlayer
+              syllabus={syllabus}
+              userKey={user?.taiKhoan || 'guest'}
+            />
           </div>
         </div>
 
-        {/* Khóa học liên quan */}
         {relatedCourses.length > 0 && (
           <div className="related-section">
             <div className="section-header">
               <div>
-                <span className="section-eyebrow">GỢI Ý CÙNG CHUYÊN NGÀNH</span>
                 <h2>Các Khóa Học Liên Quan</h2>
               </div>
             </div>
