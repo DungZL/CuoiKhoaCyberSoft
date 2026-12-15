@@ -1,11 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  BookOpen,
-  ClipboardCheck,
-  Search,
-  UserCheck,
-  Users,
-} from 'lucide-react';
+import { BookOpen, ClipboardCheck, Search, UserCheck, Users } from 'lucide-react';
 import { elearningApi } from '../../api/elearningApi';
 import { EnrollmentByCourseModal } from '../../components/EnrollmentByCourseModal';
 import { EnrollmentByUserModal } from '../../components/EnrollmentByUserModal';
@@ -65,9 +59,6 @@ export const EnrollmentManagementPage: React.FC = () => {
     <div className="admin-page">
       <div className="admin-page__header">
         <div>
-          <span className="section-eyebrow">
-            TRUNG TÂM XÉT DUYỆT GHI DANH • API (13.1 & 13.2)
-          </span>
           <h2>Quản Lý Ghi Danh Tập Trung</h2>
         </div>
 
@@ -77,21 +68,21 @@ export const EnrollmentManagementPage: React.FC = () => {
             className={`filter-pill ${mode === 'byCourse' ? 'active' : ''}`}
             onClick={() => setMode('byCourse')}
           >
-            <BookOpen size={15} /> 13.1 Ghi danh theo Khóa học
+            <BookOpen size={15} /> Ghi danh theo Khóa học
           </button>
           <button
             type="button"
             className={`filter-pill ${mode === 'byUser' ? 'active' : ''}`}
             onClick={() => setMode('byUser')}
           >
-            <Users size={15} /> 13.2 Ghi danh theo Người dùng
+            <Users size={15} /> Ghi danh theo Người dùng
           </button>
         </div>
       </div>
 
       <div className="content-card">
         <div className="admin-toolbar">
-          <div className="input-with-icon" style={{ flex: 1 }}>
+          <div className="input-with-icon admin-toolbar__search-full">
             <Search size={16} />
             <input
               type="search"
@@ -117,7 +108,7 @@ export const EnrollmentManagementPage: React.FC = () => {
                   <h4>{c.tenKhoaHoc}</h4>
                   <small>
                     {c.danhMucKhoaHoc?.tenDanhMucKhoaHoc || 'Khóa học'} • Người tạo:{' '}
-                    {c.nguoiTao?.hoTen || 'GV'}
+                    {c.nguoiTao?.hoTen || 'Giáo vụ'}
                   </small>
                 </div>
                 <button
@@ -125,7 +116,7 @@ export const EnrollmentManagementPage: React.FC = () => {
                   className="btn btn-primary btn-sm"
                   onClick={() => setSelectedCourse(c)}
                 >
-                  <ClipboardCheck size={15} /> Mở bảng ghi danh (13.1)
+                  <ClipboardCheck size={15} /> Mở bảng ghi danh
                 </button>
               </div>
             ))}
@@ -148,7 +139,7 @@ export const EnrollmentManagementPage: React.FC = () => {
                   className="btn btn-primary btn-sm"
                   onClick={() => setSelectedUser(u)}
                 >
-                  <UserCheck size={15} /> Mở bảng ghi danh (13.2)
+                  <UserCheck size={15} /> Mở bảng ghi danh
                 </button>
               </div>
             ))}

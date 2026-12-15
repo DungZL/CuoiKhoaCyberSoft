@@ -1,49 +1,46 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
-  ArrowLeft,
   BookOpen,
   Edit3,
   Plus,
   RefreshCw,
-  Save,
   Search,
   Trash2,
-  UserPlus,
 } from 'lucide-react';
 import { elearningApi } from '../../api/elearningApi';
 import { extractErrorMessage } from '../../api/httpClient';
 import { EnrollmentByUserModal } from '../../components/EnrollmentByUserModal';
-import { MA_NHOM_LIST } from '../../config/apiConfig';
+import { Pagination } from '../../components/Pagination';
+import { UserForm } from '../../components/UserForm';
 import { useApp } from '../../context/AppContext';
 import { NguoiDungItem, NguoiDungPayload } from '../../types/elearning';
 
+const PAGE_SIZE = 10;
+
 export const UserManagementPage: React.FC = () => {
   const { serverConfig, notify } = useApp();
+  const location = useLocation();
 
   const [users, setUsers] = useState<NguoiDungItem[]>([]);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'GV' | 'HV'>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
   const [loading, setLoading] = useState(true);
 
-  // Popup Ghi danh theo người dùng (API 13.2)
-  const [enrollTargetUser, setEnrollTargetUser] = useState<NguoiDungItem | null>(
-    null
+  const [enrollTargetUser, setEnrollTargetUser] = useState<NguoiDungItem | null>(null);
+  const [formOpen, setFormOpen] = useState(() =>
+    location.pathname.toLowerCase().endsWith('/themnguoidung')
   );
-
-  // Màn hình Thêm / Sửa người dùng (API 11)
-  const [formOpen, setFormOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<NguoiDungItem | null>(null);
-
-  const [taiKhoan, setTaiKhoan] = useState('');
-  const [matKhau, setMatKhau] = useState('');
-  const [hoTen, setHoTen] = useState('');
-  const [email, setEmail] = useState('');
-  const [soDT, setSoDT] = useState('');
-  const [maLoaiNguoiDung, setMaLoaiNguoiDung] = useState<'GV' | 'HV'>('HV');
-  const [maNhom, setMaNhom] = useState(serverConfig.maNhom || 'GP01');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (location.pathname.toLowerCase().endsWith('/themnguoidung')) {
+      setEditingUser(null);
+      setFormOpen(true);
+    }
+  }, [location.pathname]);
 
   const loadUsers = useCallback(
     async (keyword = '') => {
@@ -73,79 +70,20 @@ export const UserManagementPage: React.FC = () => {
     return users.filter((u) => u.maLoaiNguoiDung === roleFilter);
   }, [users, roleFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   const paginatedUsers = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredUsers.slice(start, start + pageSize);
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredUsers.slice(start, start + PAGE_SIZE);
   }, [filteredUsers, currentPage]);
 
-  const openAddForm = () => {
-    setEditingUser(null);
-    setTaiKhoan('');
-    setMatKhau('');
-    setHoTen('');
-    setEmail('');
-    setSoDT('');
-    setMaLoaiNguoiDung('HV');
-    setMaNhom(serverConfig.maNhom || 'GP01');
-    setFormOpen(true);
-  };
-
-  const openEditForm = async (u: NguoiDungItem) => {
-    setEditingUser(u);
-    setTaiKhoan(u.taiKhoan);
-    setHoTen(u.hoTen || '');
-    setEmail(u.email || '');
-    setSoDT(u.soDt || u.soDT || '');
-    setMaLoaiNguoiDung(u.maLoaiNguoiDung === 'GV' ? 'GV' : 'HV');
-    setMaNhom(serverConfig.maNhom || 'GP01');
-    setMatKhau(u.matKhau || '');
-    setFormOpen(true);
-
-    // Nếu danh sách chưa kèm mật khẩu, tự động gọi TimKiemNguoiDung để điền mật khẩu hiện tại
-    if (!u.matKhau) {
-      try {
-        const found = await elearningApi.timKiemNguoiDung(
-          u.taiKhoan,
-          serverConfig.maNhom
-        );
-        const exact = found.find((item) => item.taiKhoan === u.taiKhoan);
-        if (exact?.matKhau) {
-          setMatKhau(exact.matKhau);
-        }
-      } catch {
-        // Ignore if not found
-      }
-    }
-  };
-
-  const handleSaveUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (
-      !taiKhoan.trim() ||
-      !matKhau.trim() ||
-      !hoTen.trim() ||
-      !email.trim() ||
-      !soDT.trim()
-    ) {
-      notify(
-        'warning',
-        'Thiếu thông tin bắt buộc',
-        'Vui lòng điền đầy đủ Tài khoản, Mật khẩu, Họ tên, Email và Số điện thoại.'
-      );
-      return;
-    }
-
-    const payload: NguoiDungPayload = {
-      taiKhoan: taiKhoan.trim(),
-      matKhau: matKhau.trim(),
-      hoTen: hoTen.trim(),
-      email: email.trim(),
-      soDT: soDT.trim(),
-      maLoaiNguoiDung,
-      maNhom,
-    };
-
+  const handleSaveUser = async (payload: NguoiDungPayload) => {
     try {
       setSubmitting(true);
       if (!editingUser) {
@@ -153,7 +91,11 @@ export const UserManagementPage: React.FC = () => {
         notify('success', 'Thêm người dùng thành công!', `${payload.hoTen} (${payload.taiKhoan})`);
       } else {
         await elearningApi.capNhatThongTinNguoiDung(payload);
-        notify('success', 'Cập nhật người dùng thành công!', `${payload.hoTen} (${payload.taiKhoan})`);
+        notify(
+          'success',
+          'Cập nhật người dùng thành công!',
+          `${payload.hoTen} (${payload.taiKhoan})`
+        );
       }
       setFormOpen(false);
       await loadUsers(searchKeyword);
@@ -195,7 +137,6 @@ export const UserManagementPage: React.FC = () => {
         <>
           <div className="admin-page__header">
             <div>
-              <span className="section-eyebrow">MODULE QUẢN TRỊ • API (11 & 13.2)</span>
               <h2>Quản Lý Người Dùng</h2>
             </div>
 
@@ -207,7 +148,14 @@ export const UserManagementPage: React.FC = () => {
               >
                 <RefreshCw size={15} /> Làm mới
               </button>
-              <button type="button" className="btn btn-primary" onClick={openAddForm}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setEditingUser(null);
+                  setFormOpen(true);
+                }}
+              >
                 <Plus size={17} /> Thêm người dùng
               </button>
             </div>
@@ -220,7 +168,7 @@ export const UserManagementPage: React.FC = () => {
                   <Search size={16} />
                   <input
                     type="search"
-                    placeholder="Nhập vào tài khoản hoặc họ tên người dùng..."
+                    placeholder="Nhập tài khoản hoặc họ tên người dùng..."
                     value={searchKeyword}
                     onChange={(e) => setSearchKeyword(e.target.value)}
                   />
@@ -245,7 +193,7 @@ export const UserManagementPage: React.FC = () => {
             </div>
 
             {loading ? (
-              <div className="loading-state">Đang tải danh sách người dùng từ Server...</div>
+              <div className="loading-state">Đang tải danh sách người dùng từ máy chủ...</div>
             ) : (
               <>
                 <div className="table-responsive">
@@ -255,10 +203,10 @@ export const UserManagementPage: React.FC = () => {
                         <th>STT</th>
                         <th>Tài khoản</th>
                         <th>Mật khẩu</th>
-                        <th>Họ tên</th>
-                        <th>Email</th>
+                        <th>Họ và tên</th>
+                        <th>Thư điện tử</th>
                         <th>Số điện thoại</th>
-                        <th>Loại ND</th>
+                        <th>Vai trò</th>
                         <th>Thao tác</th>
                       </tr>
                     </thead>
@@ -271,7 +219,7 @@ export const UserManagementPage: React.FC = () => {
                         </tr>
                       ) : (
                         paginatedUsers.map((u, idx) => {
-                          const stt = (currentPage - 1) * pageSize + idx + 1;
+                          const stt = (currentPage - 1) * PAGE_SIZE + idx + 1;
                           return (
                             <tr key={u.taiKhoan}>
                               <td>{stt}</td>
@@ -305,7 +253,10 @@ export const UserManagementPage: React.FC = () => {
                                   <button
                                     type="button"
                                     className="btn btn-outline btn-xs"
-                                    onClick={() => openEditForm(u)}
+                                    onClick={() => {
+                                      setEditingUser(u);
+                                      setFormOpen(true);
+                                    }}
                                   >
                                     <Edit3 size={14} /> Sửa
                                   </button>
@@ -315,7 +266,7 @@ export const UserManagementPage: React.FC = () => {
                                     onClick={() => handleDeleteUser(u)}
                                     title="Xóa người dùng"
                                   >
-                                    <Trash2 size={14} /> X
+                                    <Trash2 size={14} /> Xóa
                                   </button>
                                 </div>
                               </td>
@@ -327,165 +278,25 @@ export const UserManagementPage: React.FC = () => {
                   </table>
                 </div>
 
-                {totalPages > 1 && (
-                  <div className="pagination-bar">
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      disabled={currentPage === 1}
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    >
-                      Trang trước
-                    </button>
-                    <span className="pagination-bar__info">
-                      Trang <strong>{currentPage}</strong> / {totalPages} (Tổng:{' '}
-                      {filteredUsers.length} người dùng)
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      disabled={currentPage === totalPages}
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    >
-                      Trang sau
-                    </button>
-                  </div>
-                )}
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  totalItems={filteredUsers.length}
+                  itemLabel="người dùng"
+                  onPageChange={setCurrentPage}
+                />
               </>
             )}
           </div>
         </>
       ) : (
-        /* Màn hình Thêm / Sửa người dùng theo đúng Wireframe "Them, Sua nguoi dung" */
-        <div className="content-card">
-          <div className="admin-form-header">
-            <div>
-              <button
-                type="button"
-                className="back-link-btn"
-                onClick={() => setFormOpen(false)}
-              >
-                <ArrowLeft size={16} /> &lt;&lt; Trở lại danh sách người dùng
-              </button>
-              <h2>
-                <UserPlus size={22} />{' '}
-                {editingUser
-                  ? `Cập Nhật Người Dùng (${editingUser.taiKhoan})`
-                  : 'Thêm Người Dùng Mới'}
-              </h2>
-            </div>
-          </div>
-
-          <form onSubmit={handleSaveUser} className="admin-user-form">
-            <div className="form-grid">
-              <div className="form-group">
-                <label htmlFor="nd-taiKhoan">Tài khoản *</label>
-                <input
-                  id="nd-taiKhoan"
-                  type="text"
-                  placeholder="Nhập tài khoản..."
-                  value={taiKhoan}
-                  onChange={(e) => setTaiKhoan(e.target.value)}
-                  disabled={Boolean(editingUser)}
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="nd-email">Email *</label>
-                <input
-                  id="nd-email"
-                  type="email"
-                  placeholder="example@cybersoft.edu.vn"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="nd-matKhau">Mật khẩu *</label>
-                <input
-                  id="nd-matKhau"
-                  type="text"
-                  placeholder="Nhập mật khẩu..."
-                  value={matKhau}
-                  onChange={(e) => setMatKhau(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="nd-soDT">Số điện thoại *</label>
-                <input
-                  id="nd-soDT"
-                  type="tel"
-                  placeholder="0909123456"
-                  value={soDT}
-                  onChange={(e) => setSoDT(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="nd-hoTen">Họ tên *</label>
-                <input
-                  id="nd-hoTen"
-                  type="text"
-                  placeholder="Nhập họ và tên..."
-                  value={hoTen}
-                  onChange={(e) => setHoTen(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="nd-loai">Loại người dùng (GV / HV) *</label>
-                <select
-                  id="nd-loai"
-                  value={maLoaiNguoiDung}
-                  onChange={(e) => setMaLoaiNguoiDung(e.target.value as 'GV' | 'HV')}
-                >
-                  <option value="HV">HỌC VIÊN (HV)</option>
-                  <option value="GV">GIÁO VỤ (GV)</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="nd-maNhom">Mã nhóm</label>
-                <select
-                  id="nd-maNhom"
-                  value={maNhom}
-                  onChange={(e) => setMaNhom(e.target.value)}
-                >
-                  {MA_NHOM_LIST.map((g) => (
-                    <option key={g} value={g}>
-                      {g}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="admin-form-footer">
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => setFormOpen(false)}
-              >
-                &lt;&lt; Trở lại
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={submitting}>
-                <Save size={16} />
-                {submitting
-                  ? 'Đang lưu...'
-                  : editingUser
-                  ? 'Lưu cập nhật'
-                  : 'Thêm người dùng'}
-              </button>
-            </div>
-          </form>
-        </div>
+        <UserForm
+          key={editingUser?.taiKhoan || 'new-user'}
+          editingUser={editingUser}
+          submitting={submitting}
+          onBack={() => setFormOpen(false)}
+          onSubmit={handleSaveUser}
+        />
       )}
 
       <EnrollmentByUserModal
