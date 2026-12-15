@@ -1,15 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  BookCopy,
-  Plus,
-  Save,
-  Trash2,
-  Video,
-} from 'lucide-react';
+import { BookCopy, Plus, Save, Trash2, Video } from 'lucide-react';
 import { elearningApi } from '../../api/elearningApi';
 import { useApp } from '../../context/AppContext';
-import { ChuongHocItem, KhoaHoc } from '../../types/elearning';
-import { getCourseSyllabus, saveCourseSyllabus } from '../../utils/courseHelpers';
+import { BaiHocItem, ChuongHocItem, KhoaHoc } from '../../types/elearning';
+import {
+  getCourseSyllabus,
+  SAMPLE_LECTURE_VIDEOS,
+  saveCourseSyllabus,
+} from '../../utils/courseHelpers';
 
 export const SyllabusManagementPage: React.FC = () => {
   const { serverConfig, notify } = useApp();
@@ -26,12 +24,15 @@ export const SyllabusManagementPage: React.FC = () => {
     if (list.length > 0) {
       setSelectedCourseCode(list[0].maKhoaHoc);
       setChapters(getCourseSyllabus(list[0]));
+    } else {
+      setSelectedCourseCode('');
+      setChapters([]);
     }
   }, [serverConfig.maNhom]);
 
   useEffect(() => {
     loadCourses();
-  }, [loadCourses]);
+  }, [loadCourses, serverConfig.baseUrl]);
 
   const handleSelectCourse = (code: string) => {
     setSelectedCourseCode(code);
@@ -66,8 +67,7 @@ export const SyllabusManagementPage: React.FC = () => {
               id: `${selectedCourseCode}-b-${Date.now()}`,
               tieuDe: `Bài ${lessonIdx}: Bài giảng mới`,
               thoiLuong: '15:00',
-              videoUrl:
-                'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+              videoUrl: SAMPLE_LECTURE_VIDEOS[0],
               moTa: 'Tóm tắt nội dung thực hành của bài giảng.',
               mienPhi: true,
             },
@@ -77,12 +77,32 @@ export const SyllabusManagementPage: React.FC = () => {
     );
   };
 
+  const updateLessonField = <K extends keyof BaiHocItem>(
+    chapterIdx: number,
+    lessonIdx: number,
+    field: K,
+    value: BaiHocItem[K]
+  ) => {
+    setChapters((prev) =>
+      prev.map((item, i) =>
+        i === chapterIdx
+          ? {
+              ...item,
+              danhSachBaiHoc: item.danhSachBaiHoc.map((b, j) =>
+                j === lessonIdx ? { ...b, [field]: value } : b
+              ),
+            }
+          : item
+      )
+    );
+  };
+
   const handleSave = () => {
     if (!selectedCourseCode) return;
     saveCourseSyllabus(selectedCourseCode, chapters);
     notify(
       'success',
-      'Đã lưu Đề cương & Danh sách bài học!',
+      'Đã lưu đề cương và danh sách bài học!',
       `Khóa học #${selectedCourseCode} đã được cập nhật đề cương mới.`
     );
   };
@@ -91,10 +111,7 @@ export const SyllabusManagementPage: React.FC = () => {
     <div className="admin-page">
       <div className="admin-page__header">
         <div>
-          <span className="section-eyebrow">
-            TÍNH NĂNG MỞ RỘNG • QUẢN LÝ BÀI HỌC & TẠO ĐỀ CƯƠNG
-          </span>
-          <h2>Thiết Kế Đề Cương & Bài Giảng Khóa Học</h2>
+          <h2>Thiết Kế Đề Cương &amp; Bài Giảng Khóa Học</h2>
         </div>
         <button type="button" className="btn btn-primary" onClick={handleSave}>
           <Save size={16} /> Lưu đề cương khóa học
@@ -103,7 +120,7 @@ export const SyllabusManagementPage: React.FC = () => {
 
       <div className="content-card">
         <div className="admin-toolbar">
-          <div className="form-group" style={{ flex: 1, marginBottom: 0 }}>
+          <div className="form-group admin-toolbar__course-select">
             <label htmlFor="syl-course">Chọn khóa học cần biên tập đề cương</label>
             <select
               id="syl-course"
@@ -117,11 +134,7 @@ export const SyllabusManagementPage: React.FC = () => {
               ))}
             </select>
           </div>
-          <button
-            type="button"
-            className="btn btn-outline"
-            onClick={handleAddChapter}
-          >
+          <button type="button" className="btn btn-outline" onClick={handleAddChapter}>
             <Plus size={16} /> Thêm chương học mới
           </button>
         </div>
@@ -134,6 +147,7 @@ export const SyllabusManagementPage: React.FC = () => {
                 <input
                   type="text"
                   value={ch.tenChuong}
+                  aria-label="Tên chương học"
                   onChange={(e) => {
                     const val = e.target.value;
                     setChapters((prev) =>
@@ -153,6 +167,7 @@ export const SyllabusManagementPage: React.FC = () => {
                 <button
                   type="button"
                   className="btn btn-danger btn-xs"
+                  aria-label="Xóa chương học"
                   onClick={() =>
                     setChapters((prev) => prev.filter((item) => item.id !== ch.id))
                   }
@@ -163,69 +178,77 @@ export const SyllabusManagementPage: React.FC = () => {
 
               <div className="syllabus-editor-lessons">
                 {ch.danhSachBaiHoc.map((lesson, lIdx) => (
-                  <div key={lesson.id} className="syllabus-editor-lesson">
-                    <Video size={16} />
-                    <input
-                      type="text"
-                      placeholder="Tiêu đề bài học"
-                      value={lesson.tieuDe}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setChapters((prev) =>
-                          prev.map((item, i) =>
-                            i === cIdx
-                              ? {
-                                  ...item,
-                                  danhSachBaiHoc: item.danhSachBaiHoc.map((b, j) =>
-                                    j === lIdx ? { ...b, tieuDe: val } : b
-                                  ),
-                                }
-                              : item
+                  <div key={lesson.id} className="syllabus-editor-lesson-card">
+                    <div className="syllabus-editor-lesson">
+                      <Video size={16} />
+                      <input
+                        type="text"
+                        placeholder="Tiêu đề bài học"
+                        value={lesson.tieuDe}
+                        onChange={(e) =>
+                          updateLessonField(cIdx, lIdx, 'tieuDe', e.target.value)
+                        }
+                      />
+                      <input
+                        type="text"
+                        placeholder="Thời lượng (15:00)"
+                        className="syllabus-duration-input"
+                        value={lesson.thoiLuong}
+                        onChange={(e) =>
+                          updateLessonField(cIdx, lIdx, 'thoiLuong', e.target.value)
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-xs"
+                        aria-label="Xóa bài học"
+                        onClick={() =>
+                          setChapters((prev) =>
+                            prev.map((item, i) =>
+                              i === cIdx
+                                ? {
+                                    ...item,
+                                    danhSachBaiHoc: item.danhSachBaiHoc.filter(
+                                      (_, j) => j !== lIdx
+                                    ),
+                                  }
+                                : item
+                            )
                           )
-                        );
-                      }}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Thời lượng (15:00)"
-                      style={{ maxWidth: 110 }}
-                      value={lesson.thoiLuong}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setChapters((prev) =>
-                          prev.map((item, i) =>
-                            i === cIdx
-                              ? {
-                                  ...item,
-                                  danhSachBaiHoc: item.danhSachBaiHoc.map((b, j) =>
-                                    j === lIdx ? { ...b, thoiLuong: val } : b
-                                  ),
-                                }
-                              : item
-                          )
-                        );
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-xs"
-                      onClick={() =>
-                        setChapters((prev) =>
-                          prev.map((item, i) =>
-                            i === cIdx
-                              ? {
-                                  ...item,
-                                  danhSachBaiHoc: item.danhSachBaiHoc.filter(
-                                    (_, j) => j !== lIdx
-                                  ),
-                                }
-                              : item
-                          )
-                        )
-                      }
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                        }
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+
+                    <div className="syllabus-editor-lesson-meta">
+                      <input
+                        type="url"
+                        placeholder="Đường dẫn video bài giảng (MP4 hoặc YouTube)..."
+                        value={lesson.videoUrl}
+                        onChange={(e) =>
+                          updateLessonField(cIdx, lIdx, 'videoUrl', e.target.value)
+                        }
+                      />
+                      <input
+                        type="text"
+                        placeholder="Mô tả ngắn nội dung bài giảng..."
+                        value={lesson.moTa}
+                        onChange={(e) =>
+                          updateLessonField(cIdx, lIdx, 'moTa', e.target.value)
+                        }
+                      />
+                      <label className="checkbox-row syllabus-free-checkbox">
+                        <input
+                          type="checkbox"
+                          checked={lesson.mienPhi}
+                          onChange={(e) =>
+                            updateLessonField(cIdx, lIdx, 'mienPhi', e.target.checked)
+                          }
+                        />
+                        <span>Cho phép học thử miễn phí</span>
+                      </label>
+                    </div>
                   </div>
                 ))}
               </div>
