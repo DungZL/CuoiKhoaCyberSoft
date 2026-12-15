@@ -1,27 +1,39 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowUpDown,
   BookOpen,
-  Compass,
   Layers,
   Search,
 } from 'lucide-react';
 import { elearningApi } from '../../api/elearningApi';
 import { extractErrorMessage } from '../../api/httpClient';
 import { CourseCard } from '../../components/CourseCard';
+import { Pagination } from '../../components/Pagination';
 import { useApp } from '../../context/AppContext';
 import { KhoaHoc } from '../../types/elearning';
-import { CATEGORY_META } from '../../utils/courseHelpers';
+import { CATEGORY_META, filterAndSortCourses } from '../../utils/courseHelpers';
+
+const PAGE_SIZE = 8;
 
 export const CategoryCoursesPage: React.FC = () => {
-  const { maDanhMuc = 'FrontEnd' } = useParams<{ maDanhMuc: string }>();
+  const params = useParams<{ maDanhMuc?: string }>();
+  const [searchParams] = useSearchParams();
   const { categories, serverConfig, notify } = useApp();
+
+  const maDanhMuc =
+    params.maDanhMuc ||
+    searchParams.get('MaDanhMuc') ||
+    searchParams.get('maDanhMuc') ||
+    'FrontEnd';
+  const queryMaNhom = searchParams.get('MaNhom') || searchParams.get('maNhom') || undefined;
+  const activeMaNhom = queryMaNhom || serverConfig.maNhom;
 
   const [courses, setCourses] = useState<KhoaHoc[]>([]);
   const [localQuery, setLocalQuery] = useState('');
   const [sortBy, setSortBy] = useState<'default' | 'views' | 'name'>('default');
+  const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const currentCategory = useMemo(
@@ -34,10 +46,7 @@ export const CategoryCoursesPage: React.FC = () => {
   const fetchByCategory = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await elearningApi.layKhoaHocTheoDanhMuc(
-        maDanhMuc,
-        serverConfig.maNhom
-      );
+      const data = await elearningApi.layKhoaHocTheoDanhMuc(maDanhMuc, activeMaNhom);
       setCourses(data);
     } catch (err) {
       setCourses([]);
@@ -45,17 +54,19 @@ export const CategoryCoursesPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [maDanhMuc, serverConfig.maNhom, notify]);
+  }, [maDanhMuc, activeMaNhom, notify]);
 
   useEffect(() => {
+    setCurrentPage(1);
     fetchByCategory();
   }, [fetchByCategory, serverConfig.baseUrl]);
 
   const displayedCourses = useMemo(() => {
+    const cleaned = filterAndSortCourses(courses, serverConfig.hideGibberishCourses);
     const q = localQuery.trim().toLowerCase();
     const filtered = !q
-      ? courses
-      : courses.filter(
+      ? cleaned
+      : cleaned.filter(
           (c) =>
             c.tenKhoaHoc?.toLowerCase().includes(q) ||
             c.maKhoaHoc?.toLowerCase().includes(q) ||
@@ -66,10 +77,23 @@ export const CategoryCoursesPage: React.FC = () => {
     if (sortBy === 'views') {
       copy.sort((a, b) => (b.luotXem || 0) - (a.luotXem || 0));
     } else if (sortBy === 'name') {
-      copy.sort((a, b) => (a.tenKhoaHoc || '').localeCompare(b.tenKhoaHoc || ''));
+      copy.sort((a, b) => (a.tenKhoaHoc || '').localeCompare(b.tenKhoaHoc || '', 'vi'));
     }
     return copy;
-  }, [courses, localQuery, sortBy]);
+  }, [courses, serverConfig.hideGibberishCourses, localQuery, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(displayedCourses.length / PAGE_SIZE));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedCourses = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return displayedCourses.slice(start, start + PAGE_SIZE);
+  }, [displayedCourses, currentPage]);
 
   return (
     <div className="page-wrapper">
@@ -80,9 +104,6 @@ export const CategoryCoursesPage: React.FC = () => {
           </Link>
           <div className="page-banner__head">
             <div>
-              <span className="section-eyebrow">
-                <Compass size={14} /> DANH MỤC KHÓA HỌC • API (3)
-              </span>
               <h1>{currentCategory?.tenDanhMuc || maDanhMuc}</h1>
               <p>
                 {meta?.description ||
@@ -93,7 +114,7 @@ export const CategoryCoursesPage: React.FC = () => {
               <Layers size={22} />
               <div>
                 <strong>{displayedCourses.length}</strong>
-                <span>Khóa học ({serverConfig.maNhom})</span>
+                <span>Khóa học ({activeMaNhom})</span>
               </div>
             </div>
           </div>
@@ -120,7 +141,10 @@ export const CategoryCoursesPage: React.FC = () => {
               type="search"
               placeholder="Lọc nhanh khóa học trong danh mục này..."
               value={localQuery}
-              onChange={(e) => setLocalQuery(e.target.value)}
+              onChange={(e) => {
+                setLocalQuery(e.target.value);
+                setCurrentPage(1);
+              }}
             />
           </div>
 
@@ -129,7 +153,10 @@ export const CategoryCoursesPage: React.FC = () => {
               <ArrowUpDown size={15} />
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as 'default' | 'views' | 'name')}
+                onChange={(e) => {
+                  setSortBy(e.target.value as 'default' | 'views' | 'name');
+                  setCurrentPage(1);
+                }}
                 aria-label="Sắp xếp"
               >
                 <option value="default">Mặc định</option>
@@ -142,22 +169,32 @@ export const CategoryCoursesPage: React.FC = () => {
 
         {loading ? (
           <div className="course-grid">
-            {Array.from({ length: 6 }).map((_, i) => (
+            {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="skeleton-card" />
             ))}
           </div>
-        ) : displayedCourses.length === 0 ? (
+        ) : paginatedCourses.length === 0 ? (
           <div className="empty-state-box">
-            <BookOpen size={42} />
-            <h3>Không tìm thấy khóa học nào trong danh mục {maDanhMuc}</h3>
+            <BookOpen size={42} aria-hidden="true" />
+            <h2>Không tìm thấy khóa học nào trong danh mục {currentCategory?.tenDanhMuc || maDanhMuc}</h2>
             <p>Hãy thử từ khóa khác hoặc chuyển sang danh mục đào tạo khác.</p>
           </div>
         ) : (
-          <div className="course-grid">
-            {displayedCourses.map((course) => (
-              <CourseCard key={course.maKhoaHoc} course={course} />
-            ))}
-          </div>
+          <>
+            <div className="course-grid">
+              {paginatedCourses.map((course) => (
+                <CourseCard key={course.maKhoaHoc} course={course} headingAs="h2" />
+              ))}
+            </div>
+
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={displayedCourses.length}
+              itemLabel="khóa học"
+              onPageChange={setCurrentPage}
+            />
+          </>
         )}
       </section>
     </div>

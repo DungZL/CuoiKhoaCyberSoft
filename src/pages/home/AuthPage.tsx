@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Award, CheckCircle2, Code2, Sparkles } from 'lucide-react';
+import { Award, CheckCircle2, Code2 } from 'lucide-react';
 import { AuthForm } from '../../components/AuthForm';
 
 export const AuthPage: React.FC = () => {
@@ -14,34 +14,32 @@ export const AuthPage: React.FC = () => {
     <div className="auth-page">
       <div className="container auth-page__grid">
         <div className="auth-page__pitch">
-          <div className="hero-badge">
-            <Sparkles size={15} />
-            <span>Học Viện Đào Tạo Lập Trình Cybersoft</span>
-          </div>
           <h1>Khởi Đầu Hành Trình Trở Thành Kỹ Sư Phần Mềm Toàn Diện</h1>
           <p>
-            Đăng nhập hoặc tạo tài khoản học viên để ghi danh vào các khóa học thực
-            chiến, quản lý hồ sơ học tập và trải nghiệm hệ thống E-Learning hiện đại.
+            Đăng nhập hoặc tạo tài khoản học viên để ghi danh vào các khóa học thực chiến,
+            quản lý hồ sơ học tập và theo dõi tiến độ bài giảng trực tuyến.
           </p>
 
           <ul className="auth-pitch-list">
             <li>
-              <CheckCircle2 size={18} />
-              <span>Hệ thống API thực tế từ Cybersoft E-Learning (Đăng ký, Đăng nhập, JWT Token)</span>
+              <CheckCircle2 size={18} aria-hidden="true" />
+              <span>Đồng bộ dữ liệu khóa học và tài khoản trực tiếp từ hệ thống Cybersoft</span>
             </li>
             <li>
-              <CheckCircle2 size={18} />
-              <span>Hỗ trợ 1-Click đăng nhập nhanh tài khoản Giáo vụ (GV) và Học viên (HV)</span>
+              <CheckCircle2 size={18} aria-hidden="true" />
+              <span>Theo dõi tiến độ video bài giảng và lưu trữ khóa học yêu thích</span>
             </li>
             <li>
-              <Award size={18} />
+              <Award size={18} aria-hidden="true" />
               <span>Quản lý khóa học đã ghi danh, tìm kiếm và hủy ghi danh dễ dàng</span>
             </li>
           </ul>
 
           <div className="auth-pitch-footer">
-            <Code2 size={20} />
-            <span>Clean Code • Material & Modern UI/UX • Responsive Multi-Device</span>
+            <Code2 size={20} aria-hidden="true" />
+            <span>
+              Học mọi lúc mọi nơi • Giao diện thích ứng máy tính, máy tính bảng và điện thoại
+            </span>
           </div>
         </div>
 

@@ -4,27 +4,26 @@ import { ArrowUpDown, BookOpen, Filter, Search } from 'lucide-react';
 import { elearningApi } from '../../api/elearningApi';
 import { extractErrorMessage } from '../../api/httpClient';
 import { CourseCard } from '../../components/CourseCard';
+import { Pagination } from '../../components/Pagination';
 import { useApp } from '../../context/AppContext';
 import { KhoaHoc } from '../../types/elearning';
 import { filterAndSortCourses } from '../../utils/courseHelpers';
 
+const PAGE_SIZE = 8;
+
 export const SearchCoursesPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialKeyword =
+  const activeQuery =
     searchParams.get('tenKhoaHoc') || searchParams.get('tenkhoahoc') || '';
 
   const { categories, serverConfig, notify } = useApp();
 
-  const [inputValue, setInputValue] = useState(initialKeyword);
+  const [inputValue, setInputValue] = useState(activeQuery);
   const [courses, setCourses] = useState<KhoaHoc[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [sortBy, setSortBy] = useState<'default' | 'views' | 'name'>('default');
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 8;
   const [loading, setLoading] = useState(true);
-
-  const activeQuery =
-    searchParams.get('tenKhoaHoc') || searchParams.get('tenkhoahoc') || '';
 
   useEffect(() => {
     setInputValue(activeQuery);
@@ -40,7 +39,6 @@ export const SearchCoursesPage: React.FC = () => {
       );
       setCourses(data);
     } catch (err) {
-      // Nếu API trả 404/500 khi không tìm thấy từ khóa, trả về mảng rỗng nhẹ nhàng
       setCourses([]);
       if (activeQuery.trim() === '') {
         notify('error', 'Không thể tải danh sách khóa học', extractErrorMessage(err));
@@ -70,7 +68,7 @@ export const SearchCoursesPage: React.FC = () => {
     if (sortBy === 'views') {
       copy.sort((a, b) => (b.luotXem || 0) - (a.luotXem || 0));
     } else if (sortBy === 'name') {
-      copy.sort((a, b) => (a.tenKhoaHoc || '').localeCompare(b.tenKhoaHoc || ''));
+      copy.sort((a, b) => (a.tenKhoaHoc || '').localeCompare(b.tenKhoaHoc || '', 'vi'));
     }
     return copy;
   }, [
@@ -81,10 +79,17 @@ export const SearchCoursesPage: React.FC = () => {
     sortBy,
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredCourses.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(filteredCourses.length / PAGE_SIZE));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   const paginatedCourses = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredCourses.slice(start, start + pageSize);
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredCourses.slice(start, start + PAGE_SIZE);
   }, [filteredCourses, currentPage]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -101,9 +106,6 @@ export const SearchCoursesPage: React.FC = () => {
     <div className="page-wrapper">
       <section className="page-banner">
         <div className="container">
-          <span className="section-eyebrow">
-            <Search size={14} /> TRA CỨU & TÌM KIẾM KHÓA HỌC • API (1)
-          </span>
           <h1>
             {activeQuery
               ? `Tìm thấy ${filteredCourses.length} khóa học cho "${activeQuery}"`
@@ -111,14 +113,14 @@ export const SearchCoursesPage: React.FC = () => {
           </h1>
           <p>
             Tìm kiếm theo tên khóa học, lọc theo danh mục chuyên ngành và sắp xếp kết quả
-            tức thì.
+            nhanh chóng.
           </p>
 
           <form className="search-page-form" onSubmit={handleSubmit}>
             <Search size={18} />
             <input
               type="search"
-              placeholder="Nhập tên khóa học cần tìm (VD: FrontEnd, React, C++, Thiết kế...)"
+              placeholder="Nhập tên khóa học cần tìm (VD: React, C++, Thiết kế...)"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
             />
@@ -164,9 +166,10 @@ export const SearchCoursesPage: React.FC = () => {
               <ArrowUpDown size={15} />
               <select
                 value={sortBy}
-                onChange={(e) =>
-                  setSortBy(e.target.value as 'default' | 'views' | 'name')
-                }
+                onChange={(e) => {
+                  setSortBy(e.target.value as 'default' | 'views' | 'name');
+                  setCurrentPage(1);
+                }}
                 aria-label="Sắp xếp"
               >
                 <option value="default">Mặc định</option>
@@ -185,10 +188,10 @@ export const SearchCoursesPage: React.FC = () => {
           </div>
         ) : paginatedCourses.length === 0 ? (
           <div className="empty-state-box">
-            <BookOpen size={42} />
-            <h3>Không tìm thấy khóa học nào phù hợp</h3>
+            <BookOpen size={42} aria-hidden="true" />
+            <h2>Không tìm thấy khóa học nào phù hợp</h2>
             <p>
-              Hãy thử tìm với từ khóa ngắn gọn hơn hoặc nhấn nút bên dưới để xem tất cả
+              Hãy thử tìm với từ khóa ngắn gọn hơn hoặc nhấn nút bên dưới để xem toàn bộ
               khóa học.
             </p>
             <button
@@ -207,34 +210,17 @@ export const SearchCoursesPage: React.FC = () => {
           <>
             <div className="course-grid">
               {paginatedCourses.map((course) => (
-                <CourseCard key={course.maKhoaHoc} course={course} />
+                <CourseCard key={course.maKhoaHoc} course={course} headingAs="h2" />
               ))}
             </div>
 
-            {totalPages > 1 && (
-              <div className="pagination-bar">
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  disabled={currentPage === 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                >
-                  Trang trước
-                </button>
-                <span className="pagination-bar__info">
-                  Trang <strong>{currentPage}</strong> / {totalPages} ({filteredCourses.length}{' '}
-                  khóa học)
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  disabled={currentPage === totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  Trang sau
-                </button>
-              </div>
-            )}
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredCourses.length}
+              itemLabel="khóa học"
+              onPageChange={setCurrentPage}
+            />
           </>
         )}
       </section>
