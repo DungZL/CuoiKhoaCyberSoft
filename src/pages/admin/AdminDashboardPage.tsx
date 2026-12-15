@@ -5,6 +5,7 @@ import {
   BookCopy,
   BookOpen,
   ClipboardCheck,
+  FolderKanban,
   Layers,
   RefreshCw,
   TrendingUp,
@@ -48,8 +49,7 @@ export const AdminDashboardPage: React.FC = () => {
     <div className="admin-page">
       <div className="admin-page__header">
         <div>
-          <span className="section-eyebrow">BẢNG ĐIỀU KHIỂN QUẢN TRỊ</span>
-          <h2>Tổng Quan Hệ Thống E-Learning ({serverConfig.maNhom})</h2>
+          <h2>Tổng Quan Hệ Thống Đào Tạo ({serverConfig.maNhom})</h2>
         </div>
         <button
           type="button"
@@ -157,8 +157,8 @@ export const AdminDashboardPage: React.FC = () => {
             <Link to="/admin/quan-ly-khoa-hoc" className="quick-admin-card">
               <BookOpen size={22} />
               <div>
-                <strong>Quản lý khóa học (API 12 & 13.1)</strong>
-                <span>Thêm, sửa, xóa, upload hình ảnh và xét duyệt học viên vào khóa học</span>
+                <strong>Quản lý khóa học</strong>
+                <span>Thêm, sửa, xóa, tải ảnh, soạn mô tả và xét duyệt học viên vào khóa học</span>
               </div>
               <ArrowRight size={16} />
             </Link>
@@ -166,8 +166,8 @@ export const AdminDashboardPage: React.FC = () => {
             <Link to="/admin/quan-ly-nguoi-dung" className="quick-admin-card">
               <Users size={22} />
               <div>
-                <strong>Quản lý người dùng (API 11 & 13.2)</strong>
-                <span>Tìm kiếm, phân trang, tạo tài khoản GV/HV và ghi danh khóa học</span>
+                <strong>Quản lý người dùng</strong>
+                <span>Tìm kiếm, phân trang, tạo tài khoản Giáo vụ/Học viên và ghi danh khóa học</span>
               </div>
               <ArrowRight size={16} />
             </Link>
@@ -175,8 +175,17 @@ export const AdminDashboardPage: React.FC = () => {
             <Link to="/admin/quan-ly-ghi-danh" className="quick-admin-card">
               <ClipboardCheck size={22} />
               <div>
-                <strong>Trung tâm Quản lý Ghi danh (API 13.1 & 13.2)</strong>
+                <strong>Trung tâm Quản lý Ghi danh</strong>
                 <span>Xét duyệt học viên chờ xác nhận theo khóa học hoặc theo tài khoản</span>
+              </div>
+              <ArrowRight size={16} />
+            </Link>
+
+            <Link to="/admin/quan-ly-danh-muc" className="quick-admin-card">
+              <FolderKanban size={22} />
+              <div>
+                <strong>Quản lý danh mục khóa học</strong>
+                <span>Theo dõi thống kê và thêm, sửa, xóa các danh mục đào tạo mở rộng</span>
               </div>
               <ArrowRight size={16} />
             </Link>
@@ -184,8 +193,8 @@ export const AdminDashboardPage: React.FC = () => {
             <Link to="/admin/quan-ly-bai-hoc" className="quick-admin-card">
               <BookCopy size={22} />
               <div>
-                <strong>Quản lý Đề cương & Bài học (Tính năng mở rộng)</strong>
-                <span>Thiết kế chương học, bài giảng video và thời lượng cho từng khóa học</span>
+                <strong>Quản lý Đề cương &amp; Bài học</strong>
+                <span>Thiết kế chương học, đường dẫn video, mô tả và chế độ học thử</span>
               </div>
               <ArrowRight size={16} />
             </Link>

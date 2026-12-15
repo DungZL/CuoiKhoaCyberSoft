@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
@@ -10,12 +10,17 @@ import {
 import { elearningApi } from '../api/elearningApi';
 import { extractErrorMessage } from '../api/httpClient';
 import { useApp } from '../context/AppContext';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { KhoaHocGhiDanhItem, NguoiDungItem } from '../types/elearning';
+import { resolveSelectedKeyAfterFilter } from '../utils/enrollmentHelpers';
+import { Pagination } from './Pagination';
 
 interface EnrollmentByUserModalProps {
   targetUser: NguoiDungItem | null;
   onClose: () => void;
 }
+
+const MODAL_PAGE_SIZE = 5;
 
 export const EnrollmentByUserModal: React.FC<EnrollmentByUserModalProps> = ({
   targetUser,
@@ -29,37 +34,52 @@ export const EnrollmentByUserModal: React.FC<EnrollmentByUserModalProps> = ({
 
   const [selectedMaKhoaHoc, setSelectedMaKhoaHoc] = useState('');
   const [courseFilter, setCourseFilter] = useState('');
+  const [pendingPage, setPendingPage] = useState(1);
+  const [approvedPage, setApprovedPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(Boolean(targetUser), dialogRef, onClose);
 
   const loadAllLists = useCallback(async () => {
     if (!targetUser) return;
     try {
       setLoading(true);
-      const [unreg, pending, approved] = await Promise.all([
-        elearningApi.layDanhSachKhoaHocChuaGhiDanh(targetUser.taiKhoan).catch(() => []),
-        elearningApi.layDanhSachKhoaHocChoXetDuyet(targetUser.taiKhoan).catch(() => []),
-        elearningApi.layDanhSachKhoaHocDaXetDuyet(targetUser.taiKhoan).catch(() => []),
+      const [unregRes, pendingRes, approvedRes] = await Promise.allSettled([
+        elearningApi.layDanhSachKhoaHocChuaGhiDanh(targetUser.taiKhoan),
+        elearningApi.layDanhSachKhoaHocChoXetDuyet(targetUser.taiKhoan),
+        elearningApi.layDanhSachKhoaHocDaXetDuyet(targetUser.taiKhoan),
       ]);
+
+      const unreg = unregRes.status === 'fulfilled' ? unregRes.value : [];
+      const pending = pendingRes.status === 'fulfilled' ? pendingRes.value : [];
+      const approved = approvedRes.status === 'fulfilled' ? approvedRes.value : [];
+
       const validUnreg = unreg.filter((c) => Boolean(c.maKhoaHoc && c.tenKhoaHoc));
       setUnregisteredCourses(validUnreg);
       setPendingCourses(pending);
       setApprovedCourses(approved);
-      if (validUnreg.length > 0) {
-        setSelectedMaKhoaHoc((prev) =>
-          prev && validUnreg.some((c) => c.maKhoaHoc === prev) ? prev : validUnreg[0].maKhoaHoc
+
+      const firstFailure = [unregRes, pendingRes, approvedRes].find(
+        (res): res is PromiseRejectedResult => res.status === 'rejected'
+      );
+      if (firstFailure) {
+        notify(
+          'error',
+          'Không thể đồng bộ đầy đủ dữ liệu ghi danh',
+          extractErrorMessage(firstFailure.reason)
         );
-      } else {
-        setSelectedMaKhoaHoc('');
       }
-    } catch (err) {
-      notify('error', 'Không thể tải thông tin ghi danh', extractErrorMessage(err));
     } finally {
       setLoading(false);
     }
   }, [targetUser, notify]);
 
   useEffect(() => {
+    setCourseFilter('');
+    setPendingPage(1);
+    setApprovedPage(1);
     loadAllLists();
   }, [loadAllLists]);
 
@@ -71,6 +91,33 @@ export const EnrollmentByUserModal: React.FC<EnrollmentByUserModalProps> = ({
         c.tenKhoaHoc?.toLowerCase().includes(q) || c.maKhoaHoc?.toLowerCase().includes(q)
     );
   }, [unregisteredCourses, courseFilter]);
+
+  useEffect(() => {
+    setSelectedMaKhoaHoc((prev) =>
+      resolveSelectedKeyAfterFilter(filteredUnregistered, (c) => c.maKhoaHoc, prev)
+    );
+  }, [filteredUnregistered]);
+
+  const pendingTotalPages = Math.max(1, Math.ceil(pendingCourses.length / MODAL_PAGE_SIZE));
+  const approvedTotalPages = Math.max(1, Math.ceil(approvedCourses.length / MODAL_PAGE_SIZE));
+
+  useEffect(() => {
+    if (pendingPage > pendingTotalPages) setPendingPage(pendingTotalPages);
+  }, [pendingPage, pendingTotalPages]);
+
+  useEffect(() => {
+    if (approvedPage > approvedTotalPages) setApprovedPage(approvedTotalPages);
+  }, [approvedPage, approvedTotalPages]);
+
+  const paginatedPending = useMemo(() => {
+    const start = (pendingPage - 1) * MODAL_PAGE_SIZE;
+    return pendingCourses.slice(start, start + MODAL_PAGE_SIZE);
+  }, [pendingCourses, pendingPage]);
+
+  const paginatedApproved = useMemo(() => {
+    const start = (approvedPage - 1) * MODAL_PAGE_SIZE;
+    return approvedCourses.slice(start, start + MODAL_PAGE_SIZE);
+  }, [approvedCourses, approvedPage]);
 
   if (!targetUser) return null;
 
@@ -115,48 +162,57 @@ export const EnrollmentByUserModal: React.FC<EnrollmentByUserModalProps> = ({
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="modal-dialog modal-dialog--xl" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="modal-backdrop"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="enroll-user-modal-title"
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="modal-dialog modal-dialog--xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <div className="modal-header__title">
-            <BookOpen size={20} />
+            <BookOpen size={20} aria-hidden="true" />
             <div>
-              <h3>Quản Lý Ghi Danh Theo Người Dùng</h3>
+              <h3 id="enroll-user-modal-title">Quản Lý Ghi Danh Theo Người Dùng</h3>
               <p className="modal-subtitle">
                 Học viên: <strong>{targetUser.hoTen || targetUser.taiKhoan}</strong> (
                 <code>{targetUser.taiKhoan}</code>)
               </p>
             </div>
           </div>
-          <button type="button" className="modal-close-btn" onClick={onClose}>
+          <button
+            type="button"
+            className="modal-close-btn"
+            onClick={onClose}
+            aria-label="Đóng cửa sổ"
+          >
             <X size={20} />
           </button>
         </div>
 
         <div className="modal-body enrollment-modal-body">
-          {/* 13.2.1 Chọn khóa học chưa ghi danh */}
           <section className="enrollment-select-bar">
             <div className="enrollment-select-bar__label">
               <PlusCircle size={18} />
-              <span>Chọn khóa học ({unregisteredCourses.length}):</span>
+              <span>
+                Chọn khóa học chưa ghi danh ({filteredUnregistered.length}/
+                {unregisteredCourses.length}):
+              </span>
             </div>
             <div className="enrollment-select-bar__controls">
               <div className="input-with-icon">
                 <Search size={15} />
                 <input
                   type="text"
-                  placeholder="Tìm nhanh khóa học..."
+                  placeholder="Tìm nhanh tên hoặc mã khóa học..."
                   value={courseFilter}
-                  onChange={(e) => {
-                    setCourseFilter(e.target.value);
-                    const nextQ = e.target.value.trim().toLowerCase();
-                    const first = unregisteredCourses.find(
-                      (c) =>
-                        c.tenKhoaHoc?.toLowerCase().includes(nextQ) ||
-                        c.maKhoaHoc?.toLowerCase().includes(nextQ)
-                    );
-                    if (first) setSelectedMaKhoaHoc(first.maKhoaHoc);
-                  }}
+                  onChange={(e) => setCourseFilter(e.target.value)}
                 />
               </div>
 
@@ -191,7 +247,6 @@ export const EnrollmentByUserModal: React.FC<EnrollmentByUserModalProps> = ({
             <div className="loading-state">Đang tải danh sách khóa học của người dùng...</div>
           ) : (
             <div className="enrollment-tables-grid">
-              {/* 13.2.3 Khóa học chờ xác thực */}
               <section className="enrollment-panel">
                 <div className="enrollment-panel__head">
                   <h4>
@@ -204,22 +259,22 @@ export const EnrollmentByUserModal: React.FC<EnrollmentByUserModalProps> = ({
                     <thead>
                       <tr>
                         <th>STT</th>
-                        <th>Mã KH</th>
+                        <th>Mã khóa học</th>
                         <th>Tên khóa học</th>
                         <th>Chờ xác nhận</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {pendingCourses.length === 0 ? (
+                      {paginatedPending.length === 0 ? (
                         <tr>
                           <td colSpan={4} className="empty-cell">
-                            Không có khóa học chờ xác thực.
+                            Không có khóa học nào chờ xác thực.
                           </td>
                         </tr>
                       ) : (
-                        pendingCourses.map((c, idx) => (
+                        paginatedPending.map((c, idx) => (
                           <tr key={c.maKhoaHoc}>
-                            <td>{idx + 1}</td>
+                            <td>{(pendingPage - 1) * MODAL_PAGE_SIZE + idx + 1}</td>
                             <td>
                               <code>{c.maKhoaHoc}</code>
                             </td>
@@ -250,9 +305,17 @@ export const EnrollmentByUserModal: React.FC<EnrollmentByUserModalProps> = ({
                     </tbody>
                   </table>
                 </div>
+
+                <Pagination
+                  currentPage={pendingPage}
+                  totalPages={pendingTotalPages}
+                  totalItems={pendingCourses.length}
+                  itemLabel="khóa học"
+                  onPageChange={setPendingPage}
+                  compact
+                />
               </section>
 
-              {/* 13.2.2 Khóa học đã ghi danh */}
               <section className="enrollment-panel">
                 <div className="enrollment-panel__head">
                   <h4>
@@ -267,22 +330,22 @@ export const EnrollmentByUserModal: React.FC<EnrollmentByUserModalProps> = ({
                     <thead>
                       <tr>
                         <th>STT</th>
-                        <th>Mã KH</th>
+                        <th>Mã khóa học</th>
                         <th>Tên khóa học</th>
                         <th>Thao tác</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {approvedCourses.length === 0 ? (
+                      {paginatedApproved.length === 0 ? (
                         <tr>
                           <td colSpan={4} className="empty-cell">
                             Học viên chưa ghi danh khóa học nào.
                           </td>
                         </tr>
                       ) : (
-                        approvedCourses.map((c, idx) => (
+                        paginatedApproved.map((c, idx) => (
                           <tr key={c.maKhoaHoc}>
-                            <td>{idx + 1}</td>
+                            <td>{(approvedPage - 1) * MODAL_PAGE_SIZE + idx + 1}</td>
                             <td>
                               <code>{c.maKhoaHoc}</code>
                             </td>
@@ -303,6 +366,15 @@ export const EnrollmentByUserModal: React.FC<EnrollmentByUserModalProps> = ({
                     </tbody>
                   </table>
                 </div>
+
+                <Pagination
+                  currentPage={approvedPage}
+                  totalPages={approvedTotalPages}
+                  totalItems={approvedCourses.length}
+                  itemLabel="khóa học"
+                  onPageChange={setApprovedPage}
+                  compact
+                />
               </section>
             </div>
           )}
