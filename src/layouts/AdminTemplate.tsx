@@ -31,7 +31,6 @@ export const AdminTemplate: React.FC = () => {
     setSessionUser,
     logout,
     notify,
-    serverConfig,
     theme,
     toggleTheme,
   } = useApp();
@@ -232,7 +231,6 @@ export const AdminTemplate: React.FC = () => {
               <Menu size={18} />
             </button>
             <h1 className="admin-header__title">Hệ Thống Quản Trị Trung Tâm Cybersoft</h1>
-            <span className="badge-group">Nhóm {serverConfig.maNhom}</span>
           </div>
 
           <div className="admin-header__right">

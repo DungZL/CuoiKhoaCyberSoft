@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Save, UserPlus } from 'lucide-react';
 import { elearningApi } from '../api/elearningApi';
-import { MA_NHOM_LIST } from '../config/apiConfig';
 import { useApp } from '../context/AppContext';
 import { NguoiDungItem, NguoiDungPayload } from '../types/elearning';
 import { validateUserForm } from '../utils/validators';
@@ -29,7 +28,6 @@ export const UserForm: React.FC<UserFormProps> = ({
   const [maLoaiNguoiDung, setMaLoaiNguoiDung] = useState<'GV' | 'HV'>(
     editingUser?.maLoaiNguoiDung === 'GV' ? 'GV' : 'HV'
   );
-  const [maNhom, setMaNhom] = useState(serverConfig.maNhom || 'GP01');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -70,7 +68,7 @@ export const UserForm: React.FC<UserFormProps> = ({
       email: email.trim(),
       soDT: soDT.trim(),
       maLoaiNguoiDung,
-      maNhom,
+      maNhom: serverConfig.maNhom || 'GP01',
     });
   };
 
@@ -162,21 +160,6 @@ export const UserForm: React.FC<UserFormProps> = ({
             >
               <option value="HV">Học viên (HV)</option>
               <option value="GV">Giáo vụ (GV)</option>
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="nd-maNhom">Mã nhóm</label>
-            <select
-              id="nd-maNhom"
-              value={maNhom}
-              onChange={(e) => setMaNhom(e.target.value)}
-            >
-              {MA_NHOM_LIST.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
             </select>
           </div>
         </div>

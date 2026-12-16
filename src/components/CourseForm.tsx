@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, Save, Upload } from 'lucide-react';
-import { DEMO_GV_ACCOUNT, MA_NHOM_LIST } from '../config/apiConfig';
+import { DEMO_GV_ACCOUNT } from '../config/apiConfig';
 import { useApp } from '../context/AppContext';
 import { KhoaHoc, KhoaHocPayload, NguoiDungItem } from '../types/elearning';
 import { formatTodayDdMmYyyy, slugifyVietnamese } from '../utils/courseHelpers';
@@ -45,9 +45,6 @@ export const CourseForm: React.FC<CourseFormProps> = ({
   const [danhGia, setDanhGia] = useState(editingCourse?.danhGia ?? 5);
   const [luotXem, setLuotXem] = useState(editingCourse?.luotXem ?? 100);
   const [taiKhoanNguoiTao, setTaiKhoanNguoiTao] = useState(defaultCreator);
-  const [maNhom, setMaNhom] = useState(
-    editingCourse?.maNhom?.toUpperCase() || serverConfig.maNhom || 'GP01'
-  );
   const [hinhAnhName, setHinhAnhName] = useState(existingImgName);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string>(editingCourse?.hinhAnh || '');
@@ -121,7 +118,7 @@ export const CourseForm: React.FC<CourseFormProps> = ({
       luotXem: Number(luotXem) || 0,
       danhGia: Number(danhGia) || 0,
       hinhAnh: selectedFile ? selectedFile.name : hinhAnhName,
-      maNhom,
+      maNhom: editingCourse?.maNhom?.toUpperCase() || serverConfig.maNhom || 'GP01',
       ngayTao: ngayTao.trim(),
       maDanhMucKhoaHoc,
       taiKhoanNguoiTao: taiKhoanNguoiTao.trim() || DEMO_GV_ACCOUNT.taiKhoan,
@@ -226,7 +223,7 @@ export const CourseForm: React.FC<CourseFormProps> = ({
             {errors.luotXem && <span className="field-error">{errors.luotXem}</span>}
           </div>
 
-          <div className="form-group">
+          <div className="form-group form-group--full">
             <label htmlFor="kh-nguoiTao">Người tạo (Tài khoản Giáo vụ)</label>
             <select
               id="kh-nguoiTao"
@@ -236,21 +233,6 @@ export const CourseForm: React.FC<CourseFormProps> = ({
               {creatorOptions.map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="kh-maNhom">Mã nhóm (GP01 → GP15)</label>
-            <select
-              id="kh-maNhom"
-              value={maNhom}
-              onChange={(e) => setMaNhom(e.target.value)}
-            >
-              {MA_NHOM_LIST.map((g) => (
-                <option key={g} value={g}>
-                  {g}
                 </option>
               ))}
             </select>

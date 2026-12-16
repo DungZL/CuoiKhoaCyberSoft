@@ -142,11 +142,9 @@ export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
           </div>
           <div className="profile-info-item">
             <span className="profile-info-item__label">
-              <Shield size={15} /> Vai trò và nhóm
+              <Shield size={15} /> Vai trò tài khoản
             </span>
-            <strong>
-              {roleLabel} • {accountInfo?.maNhom || user.maNhom || serverConfig.maNhom}
-            </strong>
+            <strong>{roleLabel}</strong>
           </div>
         </div>
       ) : (

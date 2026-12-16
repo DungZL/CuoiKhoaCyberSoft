@@ -192,7 +192,7 @@ export const CategoryManagementPage: React.FC = () => {
                 <th>Mã danh mục</th>
                 <th>Tên danh mục</th>
                 <th>Nguồn dữ liệu</th>
-                <th>Số khóa học ({serverConfig.maNhom})</th>
+                <th>Số khóa học</th>
                 <th>Thao tác</th>
               </tr>
             </thead>

@@ -40,24 +40,6 @@ export const PRESET_SERVERS = [
   },
 ] as const;
 
-export const MA_NHOM_LIST = [
-  'GP01',
-  'GP02',
-  'GP03',
-  'GP04',
-  'GP05',
-  'GP06',
-  'GP07',
-  'GP08',
-  'GP09',
-  'GP10',
-  'GP11',
-  'GP12',
-  'GP13',
-  'GP14',
-  'GP15',
-] as const;
-
 export const DEFAULT_SERVER_CONFIG: ServerConfig = {
   baseUrl: 'https://elearningnew.cybersoft.edu.vn',
   maNhom: 'GP01',

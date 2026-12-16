@@ -9,7 +9,7 @@ Hệ thống đào tạo lập trình trực tuyến và quản trị trung tâm
 - **Thành viên thực hiện:**
   1. **Thái Thành Hưng**
   2. **Nguyễn Hoàng Liêm**
-- **Bảng phân công công việc (Excel):** [docs/BANG_PHAN_CONG_TASK.xlsx](./docs/BANG_PHAN_CONG_TASK.xlsx) | [docs/BANG_PHAN_CONG_TASK.md](./docs/BANG_PHAN_CONG_TASK.md)
+- **Bảng phân công công việc (Excel):** [docs/BANG_PHAN_CONG_TASK.xlsx](./docs/BANG_PHAN_CONG_TASK.xlsx)
 - **Tài liệu đề bài tham khảo:** `docs/DAC_TA_ELEARNING.xmind`, `docs/xmind.bmpr`
 
 ### Các đường dẫn nộp bài *(nhóm điền sau khi triển khai và quay video)*
