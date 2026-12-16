@@ -191,7 +191,7 @@ export const UserManagementPage: React.FC = () => {
             </div>
 
             {loading ? (
-              <div className="loading-state">Đang tải danh sách người dùng từ máy chủ...</div>
+              <div className="loading-state">Đang tải danh sách người dùng...</div>
             ) : (
               <>
                 <div className="table-responsive">

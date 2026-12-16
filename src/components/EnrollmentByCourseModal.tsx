@@ -260,7 +260,7 @@ export const EnrollmentByCourseModal: React.FC<EnrollmentByCourseModalProps> = (
           </section>
 
           {loading ? (
-            <div className="loading-state">Đang đồng bộ danh sách học viên từ máy chủ...</div>
+            <div className="loading-state">Đang tải danh sách học viên...</div>
           ) : (
             <div className="enrollment-tables-grid">
               <section className="enrollment-panel">

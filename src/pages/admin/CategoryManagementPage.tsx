@@ -231,13 +231,13 @@ export const CategoryManagementPage: React.FC = () => {
                       </td>
                       <td>
                         <span className={`role-tag ${isSystem ? 'role-GV' : 'role-HV'}`}>
-                          {isSystem ? 'Hệ thống máy chủ' : 'Tùy chỉnh mở rộng'}
+                          {isSystem ? 'Mặc định hệ thống' : 'Danh mục tùy chỉnh'}
                         </span>
                       </td>
                       <td>{loading ? '...' : `${courseCount} khóa học`}</td>
                       <td>
                         {isSystem ? (
-                          <span className="text-muted-sm">Cố định từ máy chủ</span>
+                          <span className="text-muted-sm">Danh mục mặc định</span>
                         ) : isEditing ? (
                           <div className="table-actions">
                             <button

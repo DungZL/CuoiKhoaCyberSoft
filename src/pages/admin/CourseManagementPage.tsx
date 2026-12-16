@@ -233,7 +233,7 @@ export const CourseManagementPage: React.FC = () => {
             </div>
 
             {loading ? (
-              <div className="loading-state">Đang tải danh sách khóa học từ máy chủ...</div>
+              <div className="loading-state">Đang tải danh sách khóa học...</div>
             ) : (
               <>
                 <div className="table-responsive">

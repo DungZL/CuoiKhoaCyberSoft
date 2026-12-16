@@ -90,7 +90,7 @@ export const FeaturedCoursesSection: React.FC<FeaturedCoursesSectionProps> = ({
               }
             >
               <LayoutGrid size={15} aria-hidden="true" />
-              {courseViewMode === 'carousel' ? 'Xem dạng lưới' : 'Xem băng chuyền'}
+              {courseViewMode === 'carousel' ? 'Xem tất cả' : 'Thu gọn'}
             </button>
             <button
               type="button"
@@ -173,11 +173,11 @@ export const FeaturedCoursesSection: React.FC<FeaturedCoursesSectionProps> = ({
                   }
                 >
                   {courseViewMode === 'carousel'
-                    ? `Mở rộng toàn bộ dạng lưới (${filteredByTab.length} khóa học)`
-                    : 'Thu gọn về băng chuyền khóa học'}
+                    ? `Xem thêm khóa học (${filteredByTab.length})`
+                    : 'Thu gọn danh sách'}
                 </button>
                 <Link to="/tim-kiem" className="btn btn-primary">
-                  Tra cứu nâng cao &amp; Phân trang <ArrowRight size={16} aria-hidden="true" />
+                  Khám phá tất cả khóa học <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </div>
             )}
