@@ -20,7 +20,7 @@
 - [ ] **Quay video YouTube demo dự án:**
   - Quay đầy đủ luồng Học viên (Trang chủ + 2 Carousel, Danh mục, Tìm kiếm + Phân trang, Chi tiết + Video MP4/YouTube + Đăng ký/Hủy với `ConfirmDialog`, Hồ sơ 2 tab), luồng Giáo vụ (2 nút đăng nhập nhanh GV/HV, CRUD Khóa học + CKEditor + Upload ảnh, CRUD Người dùng, Ghi danh 2 chiều, Quản lý Danh mục & Đề cương) và Responsive iPad/iPhone + Dark Mode.
   - Điền link YouTube vào `README.md` khi chốt nộp bài.
-- [ ] **Hoàn thiện & kiểm tra Wireframe / UI dự án trên Figma:** Đã tái tạo giao diện hệ thống lên dự án Figma qua Figma MCP; nhóm rà soát lại quyền chia sẻ và gắn link vào `README.md` khi chốt nộp bài.
+- [x] **Hoàn thiện dự án Wireframe / UI trên Figma (`EL-18`):** Đã tái tạo hoàn chỉnh 3 trang Figma (Design System + 10 Component + 8 màn hình Học viên/Responsive/Dark Mode + 4 màn hình Quản trị Giáo vụ); nhóm chỉ cần bật quyền xem công khai và tự gắn link vào `README.md` khi chốt nộp bài.
 
 ---
 
