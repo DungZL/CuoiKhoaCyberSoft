@@ -18,6 +18,7 @@ export const CategoryManagementPage: React.FC = () => {
     categories,
     serverConfig,
     notify,
+    confirmAction,
     refreshCategories,
     addCustomCategory,
     updateCustomCategory,
@@ -98,10 +99,14 @@ export const CategoryManagementPage: React.FC = () => {
     notify('success', 'Đã cập nhật tên danh mục!');
   };
 
-  const handleDelete = (maDanhMuc: string, tenDanhMuc: string) => {
-    const confirmed = window.confirm(
-      `Bạn có chắc chắn muốn xóa danh mục tùy chỉnh "${tenDanhMuc}" (${maDanhMuc})?`
-    );
+  const handleDelete = async (maDanhMuc: string, tenDanhMuc: string) => {
+    const confirmed = await confirmAction({
+      title: 'Xác nhận xóa danh mục',
+      message: `Bạn có chắc chắn muốn xóa danh mục tùy chỉnh "${tenDanhMuc}" (${maDanhMuc})?`,
+      confirmLabel: 'Xóa danh mục',
+      cancelLabel: 'Hủy bỏ',
+      variant: 'danger',
+    });
     if (!confirmed) return;
     deleteCustomCategory(maDanhMuc);
     notify('info', 'Đã xóa danh mục khóa học', tenDanhMuc);

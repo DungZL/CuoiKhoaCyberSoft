@@ -32,8 +32,15 @@ import {
 
 export const CourseDetailPage: React.FC = () => {
   const { maKhoaHoc = '' } = useParams<{ maKhoaHoc: string }>();
-  const { user, notify, openAuthModal, bookmarks, toggleBookmark, serverConfig } =
-    useApp();
+  const {
+    user,
+    notify,
+    openAuthModal,
+    confirmAction,
+    bookmarks,
+    toggleBookmark,
+    serverConfig,
+  } = useApp();
 
   const [course, setCourse] = useState<KhoaHoc | null>(null);
   const [relatedCourses, setRelatedCourses] = useState<KhoaHoc[]>([]);
@@ -146,9 +153,13 @@ export const CourseDetailPage: React.FC = () => {
 
   const handleCancelEnroll = async () => {
     if (!user) return;
-    const confirmed = window.confirm(
-      `Bạn có chắc chắn muốn hủy ghi danh khóa học "${course.tenKhoaHoc}"?`
-    );
+    const confirmed = await confirmAction({
+      title: 'Xác nhận hủy ghi danh',
+      message: `Bạn có chắc chắn muốn hủy ghi danh khóa học "${course.tenKhoaHoc}"?`,
+      confirmLabel: 'Hủy ghi danh',
+      cancelLabel: 'Giữ lại',
+      variant: 'danger',
+    });
     if (!confirmed) return;
 
     try {

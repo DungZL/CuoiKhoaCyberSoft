@@ -1,5 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { ToastContainer } from './components/ToastContainer';
 import { AppProvider } from './context/AppContext';
 import { HomeTemplate } from './layouts/HomeTemplate';
@@ -98,6 +99,7 @@ export const App: React.FC = () => {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <ConfirmDialog />
         <ToastContainer />
       </BrowserRouter>
     </AppProvider>
