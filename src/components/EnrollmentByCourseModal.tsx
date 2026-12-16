@@ -12,6 +12,7 @@ import { elearningApi } from '../api/elearningApi';
 import { extractErrorMessage } from '../api/httpClient';
 import { useApp } from '../context/AppContext';
 import { useDialogA11y } from '../hooks/useDialogA11y';
+import { usePagination } from '../hooks/usePagination';
 import { HocVienGhiDanhItem, KhoaHoc } from '../types/elearning';
 import { resolveSelectedKeyAfterFilter } from '../utils/enrollmentHelpers';
 import { Pagination } from './Pagination';
@@ -37,8 +38,6 @@ export const EnrollmentByCourseModal: React.FC<EnrollmentByCourseModalProps> = (
   const [unregisteredFilter, setUnregisteredFilter] = useState('');
   const [pendingSearch, setPendingSearch] = useState('');
   const [enrolledSearch, setEnrolledSearch] = useState('');
-  const [pendingPage, setPendingPage] = useState(1);
-  const [enrolledPage, setEnrolledPage] = useState(1);
 
   const [loading, setLoading] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
@@ -79,15 +78,6 @@ export const EnrollmentByCourseModal: React.FC<EnrollmentByCourseModalProps> = (
     }
   }, [course, notify]);
 
-  useEffect(() => {
-    setUnregisteredFilter('');
-    setPendingSearch('');
-    setEnrolledSearch('');
-    setPendingPage(1);
-    setEnrolledPage(1);
-    loadAllLists();
-  }, [loadAllLists]);
-
   const filteredUnregistered = useMemo(() => {
     const q = unregisteredFilter.trim().toLowerCase();
     const list = !q
@@ -121,26 +111,30 @@ export const EnrollmentByCourseModal: React.FC<EnrollmentByCourseModalProps> = (
     );
   }, [enrolledUsers, enrolledSearch]);
 
-  const pendingTotalPages = Math.max(1, Math.ceil(filteredPending.length / MODAL_PAGE_SIZE));
-  const enrolledTotalPages = Math.max(1, Math.ceil(filteredEnrolled.length / MODAL_PAGE_SIZE));
+  const {
+    currentPage: pendingPage,
+    totalPages: pendingTotalPages,
+    paginatedItems: paginatedPending,
+    setCurrentPage: setPendingPage,
+    resetPage: resetPendingPage,
+  } = usePagination(filteredPending, MODAL_PAGE_SIZE);
+
+  const {
+    currentPage: enrolledPage,
+    totalPages: enrolledTotalPages,
+    paginatedItems: paginatedEnrolled,
+    setCurrentPage: setEnrolledPage,
+    resetPage: resetEnrolledPage,
+  } = usePagination(filteredEnrolled, MODAL_PAGE_SIZE);
 
   useEffect(() => {
-    if (pendingPage > pendingTotalPages) setPendingPage(pendingTotalPages);
-  }, [pendingPage, pendingTotalPages]);
-
-  useEffect(() => {
-    if (enrolledPage > enrolledTotalPages) setEnrolledPage(enrolledTotalPages);
-  }, [enrolledPage, enrolledTotalPages]);
-
-  const paginatedPending = useMemo(() => {
-    const start = (pendingPage - 1) * MODAL_PAGE_SIZE;
-    return filteredPending.slice(start, start + MODAL_PAGE_SIZE);
-  }, [filteredPending, pendingPage]);
-
-  const paginatedEnrolled = useMemo(() => {
-    const start = (enrolledPage - 1) * MODAL_PAGE_SIZE;
-    return filteredEnrolled.slice(start, start + MODAL_PAGE_SIZE);
-  }, [filteredEnrolled, enrolledPage]);
+    setUnregisteredFilter('');
+    setPendingSearch('');
+    setEnrolledSearch('');
+    resetPendingPage();
+    resetEnrolledPage();
+    loadAllLists();
+  }, [loadAllLists, resetPendingPage, resetEnrolledPage]);
 
   if (!course) return null;
 

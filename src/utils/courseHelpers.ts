@@ -269,6 +269,18 @@ export function filterAndSortCourses(
   return clean.length >= 6 ? clean : valid;
 }
 
+export type CourseSortOption = 'default' | 'views' | 'name';
+
+export function sortCourses(courses: KhoaHoc[], sortBy: CourseSortOption): KhoaHoc[] {
+  const copy = [...courses];
+  if (sortBy === 'views') {
+    copy.sort((a, b) => (b.luotXem || 0) - (a.luotXem || 0));
+  } else if (sortBy === 'name') {
+    copy.sort((a, b) => (a.tenKhoaHoc || '').localeCompare(b.tenKhoaHoc || '', 'vi'));
+  }
+  return copy;
+}
+
 export function formatTodayDdMmYyyy(): string {
   const now = new Date();
   const dd = String(now.getDate()).padStart(2, '0');

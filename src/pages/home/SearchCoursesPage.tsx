@@ -6,8 +6,13 @@ import { extractErrorMessage } from '../../api/httpClient';
 import { CourseCard } from '../../components/CourseCard';
 import { Pagination } from '../../components/Pagination';
 import { useApp } from '../../context/AppContext';
+import { usePagination } from '../../hooks/usePagination';
 import { KhoaHoc } from '../../types/elearning';
-import { filterAndSortCourses } from '../../utils/courseHelpers';
+import {
+  CourseSortOption,
+  filterAndSortCourses,
+  sortCourses,
+} from '../../utils/courseHelpers';
 
 const PAGE_SIZE = 8;
 
@@ -21,14 +26,8 @@ export const SearchCoursesPage: React.FC = () => {
   const [inputValue, setInputValue] = useState(activeQuery);
   const [courses, setCourses] = useState<KhoaHoc[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [sortBy, setSortBy] = useState<'default' | 'views' | 'name'>('default');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [sortBy, setSortBy] = useState<CourseSortOption>('default');
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    setInputValue(activeQuery);
-    setCurrentPage(1);
-  }, [activeQuery]);
 
   const fetchSearchResults = useCallback(async () => {
     try {
@@ -64,13 +63,7 @@ export const SearchCoursesPage: React.FC = () => {
             (c) => c.danhMucKhoaHoc?.maDanhMucKhoahoc === selectedCategory
           );
 
-    const copy = [...byCat];
-    if (sortBy === 'views') {
-      copy.sort((a, b) => (b.luotXem || 0) - (a.luotXem || 0));
-    } else if (sortBy === 'name') {
-      copy.sort((a, b) => (a.tenKhoaHoc || '').localeCompare(b.tenKhoaHoc || '', 'vi'));
-    }
-    return copy;
+    return sortCourses(byCat, sortBy);
   }, [
     courses,
     activeQuery,
@@ -79,18 +72,18 @@ export const SearchCoursesPage: React.FC = () => {
     sortBy,
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredCourses.length / PAGE_SIZE));
+  const {
+    currentPage,
+    totalPages,
+    paginatedItems: paginatedCourses,
+    setCurrentPage,
+    resetPage,
+  } = usePagination(filteredCourses, PAGE_SIZE);
 
   useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
-
-  const paginatedCourses = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filteredCourses.slice(start, start + PAGE_SIZE);
-  }, [filteredCourses, currentPage]);
+    setInputValue(activeQuery);
+    resetPage();
+  }, [activeQuery, resetPage]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

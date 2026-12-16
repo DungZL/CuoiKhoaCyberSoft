@@ -12,8 +12,14 @@ import { extractErrorMessage } from '../../api/httpClient';
 import { CourseCard } from '../../components/CourseCard';
 import { Pagination } from '../../components/Pagination';
 import { useApp } from '../../context/AppContext';
+import { usePagination } from '../../hooks/usePagination';
 import { KhoaHoc } from '../../types/elearning';
-import { CATEGORY_META, filterAndSortCourses } from '../../utils/courseHelpers';
+import {
+  CATEGORY_META,
+  CourseSortOption,
+  filterAndSortCourses,
+  sortCourses,
+} from '../../utils/courseHelpers';
 
 const PAGE_SIZE = 8;
 
@@ -32,8 +38,7 @@ export const CategoryCoursesPage: React.FC = () => {
 
   const [courses, setCourses] = useState<KhoaHoc[]>([]);
   const [localQuery, setLocalQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'default' | 'views' | 'name'>('default');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [sortBy, setSortBy] = useState<CourseSortOption>('default');
   const [loading, setLoading] = useState(true);
 
   const currentCategory = useMemo(
@@ -56,11 +61,6 @@ export const CategoryCoursesPage: React.FC = () => {
     }
   }, [maDanhMuc, activeMaNhom, notify]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-    fetchByCategory();
-  }, [fetchByCategory, serverConfig.baseUrl]);
-
   const displayedCourses = useMemo(() => {
     const cleaned = filterAndSortCourses(courses, serverConfig.hideGibberishCourses);
     const q = localQuery.trim().toLowerCase();
@@ -72,28 +72,21 @@ export const CategoryCoursesPage: React.FC = () => {
             c.maKhoaHoc?.toLowerCase().includes(q) ||
             c.moTa?.toLowerCase().includes(q)
         );
-
-    const copy = [...filtered];
-    if (sortBy === 'views') {
-      copy.sort((a, b) => (b.luotXem || 0) - (a.luotXem || 0));
-    } else if (sortBy === 'name') {
-      copy.sort((a, b) => (a.tenKhoaHoc || '').localeCompare(b.tenKhoaHoc || '', 'vi'));
-    }
-    return copy;
+    return sortCourses(filtered, sortBy);
   }, [courses, serverConfig.hideGibberishCourses, localQuery, sortBy]);
 
-  const totalPages = Math.max(1, Math.ceil(displayedCourses.length / PAGE_SIZE));
+  const {
+    currentPage,
+    totalPages,
+    paginatedItems: paginatedCourses,
+    setCurrentPage,
+    resetPage,
+  } = usePagination(displayedCourses, PAGE_SIZE);
 
   useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
-
-  const paginatedCourses = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return displayedCourses.slice(start, start + PAGE_SIZE);
-  }, [displayedCourses, currentPage]);
+    resetPage();
+    fetchByCategory();
+  }, [fetchByCategory, resetPage, serverConfig.baseUrl]);
 
   return (
     <div className="page-wrapper">

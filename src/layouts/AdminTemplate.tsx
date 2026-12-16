@@ -44,7 +44,7 @@ export const AdminTemplate: React.FC = () => {
 
   const isTeacher = user?.maLoaiNguoiDung === 'GV';
 
-  // Giữ chức năng đăng nhập nhanh Giáo vụ ẩn qua tổ hợp phím Ctrl + Shift + G hoặc nhấp đúp biểu tượng
+  // Đăng nhập nhanh tài khoản Giáo vụ qua nút công khai hoặc tổ hợp phím Ctrl + Shift + G
   const handleQuickLoginGV = useCallback(async () => {
     if (switchingGV) return;
     try {
