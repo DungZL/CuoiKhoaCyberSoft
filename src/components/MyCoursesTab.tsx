@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpDown, BookOpen, Search, Trash2 } from 'lucide-react';
 import { elearningApi } from '../api/elearningApi';
 import { extractErrorMessage } from '../api/httpClient';
 import { useApp } from '../context/AppContext';
+import { usePagination } from '../hooks/usePagination';
 import { KhoaHocGhiDanhItem } from '../types/elearning';
 import { stripHtmlTags } from '../utils/courseHelpers';
 import { CourseImage } from './CourseImage';
@@ -22,11 +23,10 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
   courses,
   onChanged,
 }) => {
-  const { notify } = useApp();
+  const { notify, confirmAction } = useApp();
 
   const [courseSearch, setCourseSearch] = useState('');
   const [courseSort, setCourseSort] = useState<'asc' | 'desc'>('asc');
-  const [currentPage, setCurrentPage] = useState(1);
   const [cancellingCode, setCancellingCode] = useState<string | null>(null);
 
   const filteredCourses = useMemo(() => {
@@ -44,23 +44,21 @@ export const MyCoursesTab: React.FC<MyCoursesTabProps> = ({
     });
   }, [courses, courseSearch, courseSort]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredCourses.length / PAGE_SIZE));
-
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
-
-  const paginatedCourses = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filteredCourses.slice(start, start + PAGE_SIZE);
-  }, [filteredCourses, currentPage]);
+  const {
+    currentPage,
+    totalPages,
+    paginatedItems: paginatedCourses,
+    setCurrentPage,
+  } = usePagination(filteredCourses, PAGE_SIZE);
 
   const handleCancelCourse = async (item: KhoaHocGhiDanhItem) => {
-    const confirmed = window.confirm(
-      `Bạn có chắc chắn muốn hủy ghi danh khóa học "${item.tenKhoaHoc}"?`
-    );
+    const confirmed = await confirmAction({
+      title: 'Xác nhận hủy ghi danh',
+      message: `Bạn có chắc chắn muốn hủy ghi danh khóa học "${item.tenKhoaHoc}"?`,
+      confirmLabel: 'Hủy ghi danh',
+      cancelLabel: 'Giữ lại',
+      variant: 'danger',
+    });
     if (!confirmed) return;
 
     try {

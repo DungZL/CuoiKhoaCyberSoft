@@ -130,7 +130,7 @@ export const ProfilePage: React.FC = () => {
 
       <section className="container section-block">
         {loading ? (
-          <div className="loading-state">Đang tải hồ sơ tài khoản từ máy chủ...</div>
+          <div className="loading-state">Đang tải hồ sơ tài khoản...</div>
         ) : activeTab === 'profile' ? (
           <ProfileInfoTab
             user={user}

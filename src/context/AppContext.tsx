@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { elearningApi } from '../api/elearningApi';
 import {
   getServerConfig,
@@ -16,6 +24,14 @@ export interface ToastMessage {
   description?: string;
 }
 
+export interface ConfirmDialogOptions {
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  variant?: 'danger' | 'primary';
+}
+
 interface AppContextValue {
   user: UserSession | null;
   categories: DanhMucKhoaHoc[];
@@ -25,6 +41,7 @@ interface AppContextValue {
   toasts: ToastMessage[];
   bookmarks: string[];
   authModalMode: 'login' | 'register' | null;
+  confirmDialog: ConfirmDialogOptions | null;
   setSessionUser: (session: UserSession | null) => void;
   logout: () => void;
   toggleTheme: () => void;
@@ -33,6 +50,8 @@ interface AppContextValue {
   toggleBookmark: (maKhoaHoc: string) => void;
   openAuthModal: (mode: 'login' | 'register') => void;
   closeAuthModal: () => void;
+  confirmAction: (options: ConfirmDialogOptions) => Promise<boolean>;
+  resolveConfirm: (accepted: boolean) => void;
   refreshCategories: () => Promise<void>;
   addCustomCategory: (category: DanhMucKhoaHoc) => boolean;
   updateCustomCategory: (maDanhMuc: string, tenDanhMuc: string) => void;
@@ -125,6 +144,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     loadStoredBookmarks(loadStoredUser()?.taiKhoan)
   );
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogOptions | null>(null);
+  const confirmResolverRef = useRef<((accepted: boolean) => void) | null>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -198,6 +219,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const closeAuthModal = useCallback(() => {
     setAuthModalMode(null);
+  }, []);
+
+  const resolveConfirm = useCallback((accepted: boolean) => {
+    const resolver = confirmResolverRef.current;
+    confirmResolverRef.current = null;
+    setConfirmDialog(null);
+    resolver?.(accepted);
+  }, []);
+
+  const confirmAction = useCallback((options: ConfirmDialogOptions): Promise<boolean> => {
+    if (confirmResolverRef.current) {
+      confirmResolverRef.current(false);
+    }
+    setConfirmDialog(options);
+    return new Promise<boolean>((resolve) => {
+      confirmResolverRef.current = resolve;
+    });
   }, []);
 
   const refreshCategories = useCallback(async () => {
@@ -277,6 +315,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       toasts,
       bookmarks,
       authModalMode,
+      confirmDialog,
       setSessionUser,
       logout,
       toggleTheme,
@@ -285,6 +324,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       toggleBookmark,
       openAuthModal,
       closeAuthModal,
+      confirmAction,
+      resolveConfirm,
       refreshCategories,
       addCustomCategory,
       updateCustomCategory,
@@ -300,6 +341,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       toasts,
       bookmarks,
       authModalMode,
+      confirmDialog,
       setSessionUser,
       logout,
       toggleTheme,
@@ -308,6 +350,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       toggleBookmark,
       openAuthModal,
       closeAuthModal,
+      confirmAction,
+      resolveConfirm,
       refreshCategories,
       addCustomCategory,
       updateCustomCategory,

@@ -18,6 +18,7 @@ export const CategoryManagementPage: React.FC = () => {
     categories,
     serverConfig,
     notify,
+    confirmAction,
     refreshCategories,
     addCustomCategory,
     updateCustomCategory,
@@ -98,10 +99,14 @@ export const CategoryManagementPage: React.FC = () => {
     notify('success', 'Đã cập nhật tên danh mục!');
   };
 
-  const handleDelete = (maDanhMuc: string, tenDanhMuc: string) => {
-    const confirmed = window.confirm(
-      `Bạn có chắc chắn muốn xóa danh mục tùy chỉnh "${tenDanhMuc}" (${maDanhMuc})?`
-    );
+  const handleDelete = async (maDanhMuc: string, tenDanhMuc: string) => {
+    const confirmed = await confirmAction({
+      title: 'Xác nhận xóa danh mục',
+      message: `Bạn có chắc chắn muốn xóa danh mục tùy chỉnh "${tenDanhMuc}" (${maDanhMuc})?`,
+      confirmLabel: 'Xóa danh mục',
+      cancelLabel: 'Hủy bỏ',
+      variant: 'danger',
+    });
     if (!confirmed) return;
     deleteCustomCategory(maDanhMuc);
     notify('info', 'Đã xóa danh mục khóa học', tenDanhMuc);
@@ -226,13 +231,13 @@ export const CategoryManagementPage: React.FC = () => {
                       </td>
                       <td>
                         <span className={`role-tag ${isSystem ? 'role-GV' : 'role-HV'}`}>
-                          {isSystem ? 'Hệ thống máy chủ' : 'Tùy chỉnh mở rộng'}
+                          {isSystem ? 'Mặc định hệ thống' : 'Danh mục tùy chỉnh'}
                         </span>
                       </td>
                       <td>{loading ? '...' : `${courseCount} khóa học`}</td>
                       <td>
                         {isSystem ? (
-                          <span className="text-muted-sm">Cố định từ máy chủ</span>
+                          <span className="text-muted-sm">Danh mục mặc định</span>
                         ) : isEditing ? (
                           <div className="table-actions">
                             <button

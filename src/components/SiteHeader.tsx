@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   ChevronDown,
@@ -20,6 +20,7 @@ import { useApp } from '../context/AppContext';
 import { CATEGORY_META } from '../utils/courseHelpers';
 import { BrandLogo } from './BrandLogo';
 import { CategoryIcon } from './CategoryIcon';
+import { MobileNavDrawer } from './MobileNavDrawer';
 
 export const SiteHeader: React.FC = () => {
   const { user, categories, theme, toggleTheme, logout, openAuthModal } = useApp();
@@ -347,84 +348,16 @@ export const SiteHeader: React.FC = () => {
       </div>
 
       {mobileMenuOpen && (
-        <div className="mobile-drawer">
-          <form className="mobile-search" onSubmit={handleSearchSubmit}>
-            <Search size={16} aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Tìm kiếm khóa học..."
-              value={searchKeyword}
-              onChange={(e) => setSearchKeyword(e.target.value)}
-              aria-label="Tìm kiếm khóa học"
-            />
-            <button type="submit" className="btn btn-primary btn-xs">
-              Tìm
-            </button>
-          </form>
-
-          <div className="mobile-drawer__section">
-            <div className="mobile-drawer__title">Danh mục khóa học</div>
-            <div className="mobile-drawer__grid">
-              {categories.map((cat) => (
-                <NavLink
-                  key={cat.maDanhMuc}
-                  to={`/danh-muc/${encodeURIComponent(cat.maDanhMuc)}`}
-                  className="mobile-cat-link"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <CategoryIcon maDanhMuc={cat.maDanhMuc} size={15} /> {cat.tenDanhMuc}
-                </NavLink>
-              ))}
-            </div>
-          </div>
-
-          <div className="mobile-drawer__section">
-            <div className="mobile-drawer__title">Tài khoản và điều hướng</div>
-            {!user ? (
-              <div className="mobile-auth-btns">
-                <Link
-                  to="/dang-nhap"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Đăng nhập
-                </Link>
-                <Link
-                  to="/dang-ky"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Đăng ký
-                </Link>
-              </div>
-            ) : (
-              <div className="mobile-user-links">
-                <Link
-                  to="/thong-tin-tai-khoan"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <User size={15} aria-hidden="true" /> Thông tin tài khoản (
-                  {user.hoTen || user.taiKhoan})
-                </Link>
-                {isTeacher && (
-                  <Link to="/admin" onClick={() => setMobileMenuOpen(false)}>
-                    <LayoutDashboard size={15} aria-hidden="true" /> Bảng quản trị hệ thống
-                  </Link>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-danger btn-sm"
-                  onClick={() => {
-                    logout();
-                    setMobileMenuOpen(false);
-                  }}
-                >
-                  <LogOut size={15} aria-hidden="true" /> Đăng xuất
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        <MobileNavDrawer
+          searchKeyword={searchKeyword}
+          onSearchChange={setSearchKeyword}
+          onSearchSubmit={handleSearchSubmit}
+          categories={categories}
+          user={user}
+          isTeacher={isTeacher}
+          onLogout={logout}
+          onClose={() => setMobileMenuOpen(false)}
+        />
       )}
     </header>
   );

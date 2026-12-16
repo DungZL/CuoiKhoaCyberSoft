@@ -6,6 +6,7 @@ import {
   resolveCourseImage,
   sanitizeHtml,
   slugifyVietnamese,
+  sortCourses,
   toYouTubeEmbedUrl,
 } from './courseHelpers';
 import { KhoaHoc } from '../types/elearning';
@@ -98,5 +99,36 @@ describe('courseHelpers', () => {
       'https://www.youtube.com/embed/dQw4w9WgXcQ'
     );
     expect(toYouTubeEmbedUrl('https://vjs.zencdn.net/v/oceans.mp4')).toBeNull();
+  });
+
+  it('sorts courses by views descending or Vietnamese name ascending without mutating input', () => {
+    const sample: KhoaHoc[] = [
+      {
+        maKhoaHoc: 'C1',
+        biDanh: 'c1',
+        tenKhoaHoc: 'NodeJS Nâng Cao',
+        moTa: '',
+        luotXem: 120,
+        hinhAnh: '',
+        maNhom: 'GP01',
+        ngayTao: '15/12/2026',
+        soLuongHocVien: 0,
+      },
+      {
+        maKhoaHoc: 'C2',
+        biDanh: 'c2',
+        tenKhoaHoc: 'Angular Thực Chiến',
+        moTa: '',
+        luotXem: 450,
+        hinhAnh: '',
+        maNhom: 'GP01',
+        ngayTao: '15/12/2026',
+        soLuongHocVien: 0,
+      },
+    ];
+    expect(sortCourses(sample, 'views').map((c) => c.maKhoaHoc)).toEqual(['C2', 'C1']);
+    expect(sortCourses(sample, 'name').map((c) => c.maKhoaHoc)).toEqual(['C2', 'C1']);
+    expect(sortCourses(sample, 'default').map((c) => c.maKhoaHoc)).toEqual(['C1', 'C2']);
+    expect(sample.map((c) => c.maKhoaHoc)).toEqual(['C1', 'C2']);
   });
 });

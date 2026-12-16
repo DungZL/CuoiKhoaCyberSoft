@@ -30,44 +30,57 @@ export interface AuthFormInput {
   soDT?: string;
 }
 
+function validateTaiKhoan(rawTaiKhoan: string): string | undefined {
+  const taiKhoan = rawTaiKhoan.trim();
+  if (!taiKhoan) return 'Tài khoản không được để trống.';
+  if (taiKhoan.length < 2) return 'Tài khoản phải có ít nhất 2 ký tự.';
+  if (/\s/.test(taiKhoan)) return 'Tài khoản không được chứa khoảng trắng.';
+  return undefined;
+}
+
+function validateMatKhau(rawMatKhau: string, trimValue = false): string | undefined {
+  const value = trimValue ? rawMatKhau.trim() : rawMatKhau;
+  if (!value) return 'Mật khẩu không được để trống.';
+  if (value.length < 4) return 'Mật khẩu phải từ 4 ký tự trở lên.';
+  return undefined;
+}
+
+function validateContactFields(
+  input: { hoTen?: string; email?: string; soDT?: string },
+  errors: Record<string, string>
+): void {
+  if (!input.hoTen?.trim()) {
+    errors.hoTen = 'Họ tên không được để trống.';
+  }
+  if (!input.email?.trim()) {
+    errors.email = 'Email không được để trống.';
+  } else if (!EMAIL_REGEX.test(input.email.trim())) {
+    errors.email = 'Định dạng thư điện tử không hợp lệ.';
+  }
+  if (!input.soDT?.trim()) {
+    errors.soDT = 'Số điện thoại không được để trống.';
+  } else if (!PHONE_REGEX.test(input.soDT.trim())) {
+    errors.soDT = 'Số điện thoại phải từ 8 đến 15 chữ số.';
+  }
+}
+
 export function validateAuthForm(
   input: AuthFormInput,
   mode: 'login' | 'register'
 ): Record<string, string> {
   const errors: Record<string, string> = {};
-  const taiKhoan = input.taiKhoan.trim();
 
-  if (!taiKhoan) {
-    errors.taiKhoan = 'Tài khoản không được để trống.';
-  } else if (taiKhoan.length < 2) {
-    errors.taiKhoan = 'Tài khoản phải có ít nhất 2 ký tự.';
-  } else if (/\s/.test(taiKhoan)) {
-    errors.taiKhoan = 'Tài khoản không được chứa khoảng trắng.';
-  }
+  const taiKhoanError = validateTaiKhoan(input.taiKhoan);
+  if (taiKhoanError) errors.taiKhoan = taiKhoanError;
 
-  if (!input.matKhau) {
-    errors.matKhau = 'Mật khẩu không được để trống.';
-  } else if (input.matKhau.length < 4) {
-    errors.matKhau = 'Mật khẩu phải từ 4 ký tự trở lên.';
-  }
+  const matKhauError = validateMatKhau(input.matKhau, false);
+  if (matKhauError) errors.matKhau = matKhauError;
 
   if (mode === 'register') {
     if (input.nhapLaiMatKhau !== input.matKhau) {
       errors.nhapLaiMatKhau = 'Mật khẩu nhập lại không khớp.';
     }
-    if (!input.hoTen?.trim()) {
-      errors.hoTen = 'Họ tên không được để trống.';
-    }
-    if (!input.email?.trim()) {
-      errors.email = 'Email không được để trống.';
-    } else if (!EMAIL_REGEX.test(input.email.trim())) {
-      errors.email = 'Định dạng thư điện tử không hợp lệ.';
-    }
-    if (!input.soDT?.trim()) {
-      errors.soDT = 'Số điện thoại không được để trống.';
-    } else if (!PHONE_REGEX.test(input.soDT.trim())) {
-      errors.soDT = 'Số điện thoại phải từ 8 đến 15 chữ số.';
-    }
+    validateContactFields(input, errors);
   }
 
   return errors;
@@ -82,25 +95,10 @@ export interface ProfileFormInput {
 
 export function validateProfileForm(input: ProfileFormInput): Record<string, string> {
   const errors: Record<string, string> = {};
+  validateContactFields(input, errors);
 
-  if (!input.hoTen.trim()) {
-    errors.hoTen = 'Họ tên không được để trống.';
-  }
-  if (!input.email.trim()) {
-    errors.email = 'Email không được để trống.';
-  } else if (!EMAIL_REGEX.test(input.email.trim())) {
-    errors.email = 'Định dạng thư điện tử không hợp lệ.';
-  }
-  if (!input.soDT.trim()) {
-    errors.soDT = 'Số điện thoại không được để trống.';
-  } else if (!PHONE_REGEX.test(input.soDT.trim())) {
-    errors.soDT = 'Số điện thoại phải từ 8 đến 15 chữ số.';
-  }
-  if (!input.matKhau.trim()) {
-    errors.matKhau = 'Mật khẩu không được để trống.';
-  } else if (input.matKhau.trim().length < 4) {
-    errors.matKhau = 'Mật khẩu phải từ 4 ký tự trở lên.';
-  }
+  const matKhauError = validateMatKhau(input.matKhau, true);
+  if (matKhauError) errors.matKhau = matKhauError;
 
   return errors;
 }
@@ -111,16 +109,8 @@ export interface UserFormInput extends ProfileFormInput {
 
 export function validateUserForm(input: UserFormInput): Record<string, string> {
   const errors = validateProfileForm(input);
-  const taiKhoan = input.taiKhoan.trim();
-
-  if (!taiKhoan) {
-    errors.taiKhoan = 'Tài khoản không được để trống.';
-  } else if (taiKhoan.length < 2) {
-    errors.taiKhoan = 'Tài khoản phải có ít nhất 2 ký tự.';
-  } else if (/\s/.test(taiKhoan)) {
-    errors.taiKhoan = 'Tài khoản không được chứa khoảng trắng.';
-  }
-
+  const taiKhoanError = validateTaiKhoan(input.taiKhoan);
+  if (taiKhoanError) errors.taiKhoan = taiKhoanError;
   return errors;
 }
 

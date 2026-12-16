@@ -14,18 +14,18 @@ import { EnrollmentByUserModal } from '../../components/EnrollmentByUserModal';
 import { Pagination } from '../../components/Pagination';
 import { UserForm } from '../../components/UserForm';
 import { useApp } from '../../context/AppContext';
+import { usePagination } from '../../hooks/usePagination';
 import { NguoiDungItem, NguoiDungPayload } from '../../types/elearning';
 
 const PAGE_SIZE = 10;
 
 export const UserManagementPage: React.FC = () => {
-  const { serverConfig, notify } = useApp();
+  const { serverConfig, notify, confirmAction } = useApp();
   const location = useLocation();
 
   const [users, setUsers] = useState<NguoiDungItem[]>([]);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'GV' | 'HV'>('ALL');
-  const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const [enrollTargetUser, setEnrollTargetUser] = useState<NguoiDungItem | null>(null);
@@ -70,18 +70,12 @@ export const UserManagementPage: React.FC = () => {
     return users.filter((u) => u.maLoaiNguoiDung === roleFilter);
   }, [users, roleFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE));
-
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
-
-  const paginatedUsers = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filteredUsers.slice(start, start + PAGE_SIZE);
-  }, [filteredUsers, currentPage]);
+  const {
+    currentPage,
+    totalPages,
+    paginatedItems: paginatedUsers,
+    setCurrentPage,
+  } = usePagination(filteredUsers, PAGE_SIZE);
 
   const handleSaveUser = async (payload: NguoiDungPayload) => {
     try {
@@ -111,9 +105,13 @@ export const UserManagementPage: React.FC = () => {
   };
 
   const handleDeleteUser = async (u: NguoiDungItem) => {
-    const confirmed = window.confirm(
-      `Bạn có chắc chắn muốn xóa tài khoản "${u.taiKhoan}" (${u.hoTen})?`
-    );
+    const confirmed = await confirmAction({
+      title: 'Xác nhận xóa người dùng',
+      message: `Bạn có chắc chắn muốn xóa tài khoản "${u.taiKhoan}" (${u.hoTen})?`,
+      confirmLabel: 'Xóa tài khoản',
+      cancelLabel: 'Hủy bỏ',
+      variant: 'danger',
+    });
     if (!confirmed) return;
 
     try {
@@ -193,7 +191,7 @@ export const UserManagementPage: React.FC = () => {
             </div>
 
             {loading ? (
-              <div className="loading-state">Đang tải danh sách người dùng từ máy chủ...</div>
+              <div className="loading-state">Đang tải danh sách người dùng...</div>
             ) : (
               <>
                 <div className="table-responsive">

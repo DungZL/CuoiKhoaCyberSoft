@@ -167,7 +167,7 @@ export const AdminDashboardPage: React.FC = () => {
               <Users size={22} />
               <div>
                 <strong>Quản lý người dùng</strong>
-                <span>Tìm kiếm, phân trang, tạo tài khoản Giáo vụ/Học viên và ghi danh khóa học</span>
+                <span>Tìm kiếm, tạo tài khoản Giáo vụ/Học viên và quản lý ghi danh khóa học</span>
               </div>
               <ArrowRight size={16} />
             </Link>

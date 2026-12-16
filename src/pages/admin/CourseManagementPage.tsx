@@ -16,19 +16,19 @@ import { CourseImage } from '../../components/CourseImage';
 import { EnrollmentByCourseModal } from '../../components/EnrollmentByCourseModal';
 import { Pagination } from '../../components/Pagination';
 import { useApp } from '../../context/AppContext';
+import { usePagination } from '../../hooks/usePagination';
 import { KhoaHoc, KhoaHocPayload, NguoiDungItem } from '../../types/elearning';
 
 const PAGE_SIZE = 8;
 
 export const CourseManagementPage: React.FC = () => {
-  const { categories, serverConfig, notify } = useApp();
+  const { categories, serverConfig, notify, confirmAction } = useApp();
   const location = useLocation();
 
   const [courses, setCourses] = useState<KhoaHoc[]>([]);
   const [gvUsers, setGvUsers] = useState<NguoiDungItem[]>([]);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
-  const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const [enrollModalCourse, setEnrollModalCourse] = useState<KhoaHoc | null>(null);
@@ -88,18 +88,12 @@ export const CourseManagementPage: React.FC = () => {
     );
   }, [courses, categoryFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredCourses.length / PAGE_SIZE));
-
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
-
-  const paginatedCourses = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filteredCourses.slice(start, start + PAGE_SIZE);
-  }, [filteredCourses, currentPage]);
+  const {
+    currentPage,
+    totalPages,
+    paginatedItems: paginatedCourses,
+    setCurrentPage,
+  } = usePagination(filteredCourses, PAGE_SIZE);
 
   const handleSaveCourse = async (payload: KhoaHocPayload, selectedFile: File | null) => {
     try {
@@ -150,9 +144,13 @@ export const CourseManagementPage: React.FC = () => {
   };
 
   const handleDeleteCourse = async (course: KhoaHoc) => {
-    const confirmed = window.confirm(
-      `Bạn có chắc chắn muốn xóa khóa học "${course.tenKhoaHoc}" (${course.maKhoaHoc})?`
-    );
+    const confirmed = await confirmAction({
+      title: 'Xác nhận xóa khóa học',
+      message: `Bạn có chắc chắn muốn xóa khóa học "${course.tenKhoaHoc}" (${course.maKhoaHoc})? Thao tác này không thể hoàn tác.`,
+      confirmLabel: 'Xóa khóa học',
+      cancelLabel: 'Hủy bỏ',
+      variant: 'danger',
+    });
     if (!confirmed) return;
 
     try {
@@ -235,7 +233,7 @@ export const CourseManagementPage: React.FC = () => {
             </div>
 
             {loading ? (
-              <div className="loading-state">Đang tải danh sách khóa học từ máy chủ...</div>
+              <div className="loading-state">Đang tải danh sách khóa học...</div>
             ) : (
               <>
                 <div className="table-responsive">

@@ -106,12 +106,3 @@ export function getServerConfig(): ServerConfig {
     return DEFAULT_SERVER_CONFIG;
   }
 }
-
-export function saveServerConfig(config: Partial<ServerConfig>): ServerConfig {
-  const updated: ServerConfig = {
-    ...getServerConfig(),
-    ...config,
-  };
-  localStorage.setItem(STORAGE_KEYS.SERVER_CONFIG, JSON.stringify(updated));
-  return updated;
-}

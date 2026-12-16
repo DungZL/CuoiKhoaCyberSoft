@@ -11,6 +11,7 @@ import { elearningApi } from '../api/elearningApi';
 import { extractErrorMessage } from '../api/httpClient';
 import { useApp } from '../context/AppContext';
 import { useDialogA11y } from '../hooks/useDialogA11y';
+import { usePagination } from '../hooks/usePagination';
 import { KhoaHocGhiDanhItem, NguoiDungItem } from '../types/elearning';
 import { resolveSelectedKeyAfterFilter } from '../utils/enrollmentHelpers';
 import { Pagination } from './Pagination';
@@ -34,8 +35,6 @@ export const EnrollmentByUserModal: React.FC<EnrollmentByUserModalProps> = ({
 
   const [selectedMaKhoaHoc, setSelectedMaKhoaHoc] = useState('');
   const [courseFilter, setCourseFilter] = useState('');
-  const [pendingPage, setPendingPage] = useState(1);
-  const [approvedPage, setApprovedPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -76,13 +75,6 @@ export const EnrollmentByUserModal: React.FC<EnrollmentByUserModalProps> = ({
     }
   }, [targetUser, notify]);
 
-  useEffect(() => {
-    setCourseFilter('');
-    setPendingPage(1);
-    setApprovedPage(1);
-    loadAllLists();
-  }, [loadAllLists]);
-
   const filteredUnregistered = useMemo(() => {
     const q = courseFilter.trim().toLowerCase();
     if (!q) return unregisteredCourses;
@@ -98,26 +90,28 @@ export const EnrollmentByUserModal: React.FC<EnrollmentByUserModalProps> = ({
     );
   }, [filteredUnregistered]);
 
-  const pendingTotalPages = Math.max(1, Math.ceil(pendingCourses.length / MODAL_PAGE_SIZE));
-  const approvedTotalPages = Math.max(1, Math.ceil(approvedCourses.length / MODAL_PAGE_SIZE));
+  const {
+    currentPage: pendingPage,
+    totalPages: pendingTotalPages,
+    paginatedItems: paginatedPending,
+    setCurrentPage: setPendingPage,
+    resetPage: resetPendingPage,
+  } = usePagination(pendingCourses, MODAL_PAGE_SIZE);
+
+  const {
+    currentPage: approvedPage,
+    totalPages: approvedTotalPages,
+    paginatedItems: paginatedApproved,
+    setCurrentPage: setApprovedPage,
+    resetPage: resetApprovedPage,
+  } = usePagination(approvedCourses, MODAL_PAGE_SIZE);
 
   useEffect(() => {
-    if (pendingPage > pendingTotalPages) setPendingPage(pendingTotalPages);
-  }, [pendingPage, pendingTotalPages]);
-
-  useEffect(() => {
-    if (approvedPage > approvedTotalPages) setApprovedPage(approvedTotalPages);
-  }, [approvedPage, approvedTotalPages]);
-
-  const paginatedPending = useMemo(() => {
-    const start = (pendingPage - 1) * MODAL_PAGE_SIZE;
-    return pendingCourses.slice(start, start + MODAL_PAGE_SIZE);
-  }, [pendingCourses, pendingPage]);
-
-  const paginatedApproved = useMemo(() => {
-    const start = (approvedPage - 1) * MODAL_PAGE_SIZE;
-    return approvedCourses.slice(start, start + MODAL_PAGE_SIZE);
-  }, [approvedCourses, approvedPage]);
+    setCourseFilter('');
+    resetPendingPage();
+    resetApprovedPage();
+    loadAllLists();
+  }, [loadAllLists, resetPendingPage, resetApprovedPage]);
 
   if (!targetUser) return null;
 

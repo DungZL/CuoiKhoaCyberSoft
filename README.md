@@ -9,7 +9,7 @@ Hệ thống đào tạo lập trình trực tuyến và quản trị trung tâm
 - **Thành viên thực hiện:**
   1. **Thái Thành Hưng**
   2. **Nguyễn Hoàng Liêm**
-- **Bảng phân công công việc (Excel):** [docs/BANG_PHAN_CONG_TASK.csv](./docs/BANG_PHAN_CONG_TASK.csv) | [docs/BANG_PHAN_CONG_TASK.md](./docs/BANG_PHAN_CONG_TASK.md)
+- **Bảng phân công công việc (Excel):** [docs/BANG_PHAN_CONG_TASK.xlsx](./docs/BANG_PHAN_CONG_TASK.xlsx) | [docs/BANG_PHAN_CONG_TASK.md](./docs/BANG_PHAN_CONG_TASK.md)
 - **Tài liệu đề bài tham khảo:** `docs/DAC_TA_ELEARNING.xmind`, `docs/xmind.bmpr`
 
 ### Các đường dẫn nộp bài *(nhóm điền sau khi triển khai và quay video)*
@@ -22,11 +22,11 @@ Hệ thống đào tạo lập trình trực tuyến và quản trị trung tâm
 
 ## 2. Công Nghệ & Kiến Trúc
 
-- **Giao diện & Đóng gói:** React 18, TypeScript 5 (`strict: true`), Vite 6, React Router v6.
-- **Hệ thống SASS chuẩn hóa:** `src/styles/style.scss` gom `_variables.scss`, `_mixins.scss` (chuẩn hóa thang tiêu đề & breakpoint), `_base.scss`, `_layouts.scss`, `_components.scss`, `_pages.scss`, `_responsive.scss`. Hỗ trợ **Chế độ Sáng / Tối** và **Responsive** hoàn chỉnh cho Máy tính, iPad và iPhone.
-- **Tầng giao tiếp API:** Axios Interceptor (`src/api/httpClient.ts`) tự động đính kèm `Authorization: Bearer <accessToken>` và `TokenCybersoft` chính thức của lớp; cấu hình máy chủ động (`src/config/apiConfig.ts`) cho phép chuyển đổi giữa `elearningnew.cybersoft.edu.vn`, `elearning0706.cybersoft.edu.vn` và nhóm `GP01 → GP15`.
-- **Soạn thảo văn bản & An toàn hiển thị:** Tích hợp **CKEditor 5** (giao diện tiếng Việt) cho phần mô tả khóa học và **DOMPurify** để hiển thị HTML an toàn chống XSS.
-- **Kiểm thử tự động:** Vitest (`npm test`) kiểm tra cấu hình máy chủ, quy tắc validation, helper hình ảnh/HTML, phân quyền lưu trữ và logic ghi danh.
+- **Giao diện & Đóng gói:** React 18, TypeScript 5 (`strict: true`), Vite 6, React Router v6, áp dụng **`React.lazy` + `Suspense`** tách gói phân hệ `/admin` và CKEditor 5 khỏi trang chủ (giảm ~71% dung lượng tải ban đầu).
+- **Hệ thống SASS chuẩn hóa:** `src/styles/style.scss` gom 8 mô-đun (`_variables.scss`, `_mixins.scss`, `_base.scss`, `_layouts.scss`, `_components.scss`, `_pages.scss`, `_responsive.scss`), sử dụng bộ chữ **Be Vietnam Pro** & **JetBrains Mono**. Hỗ trợ **Chế độ Sáng / Tối** đạt tương phản chuẩn **WCAG AA (`>= 4.5:1`)** và **Responsive** 5 breakpoint cho Máy tính, iPad và iPhone.
+- **Tầng giao tiếp API:** Axios Interceptor (`src/api/httpClient.ts`) tự động đính kèm `Authorization: Bearer <accessToken>` và `TokenCybersoft` chính thức của lớp, kết nối trực tiếp máy chủ `https://elearningnew.cybersoft.edu.vn` với đầy đủ **25/25 API** (`src/api/elearningApi.ts`).
+- **Soạn thảo văn bản, Trợ năng & Clean Code:** Tích hợp **CKEditor 5** (tiếng Việt) cho mô tả khóa học, **DOMPurify** chống XSS, hộp thoại xác nhận tùy biến **`ConfirmDialog`** đồng bộ Sáng/Tối kèm hook **`useDialogA11y`** (focus trap, phím `Esc`), và custom hook **`usePagination`** dùng chung toàn hệ thống.
+- **Kiểm thử tự động:** Vitest (`npm test`) với **30/30 unit test** trên 7 bộ kiểm thử (`apiConfig`, `elearningApi`, `AppContext`, `courseHelpers`, `enrollmentHelpers`, `validators`, `usePagination`).
 
 ---
 
@@ -48,13 +48,14 @@ npm run build
 
 ---
 
-## 4. Tài Khoản Giáo Vụ Dùng Thử Cho Giảng Viên Chấm Bài
+## 4. Tài Khoản Dùng Thử Cho Giảng Viên Chấm Bài
 
-Để giao diện đăng nhập giữ nguyên tính chuyên nghiệp như sản phẩm thực tế, chức năng đăng nhập nhanh tài khoản Giáo vụ được tích hợp kín bằng **tổ hợp phím `Ctrl + Shift + G`** trên màn hình **Đăng nhập** hoặc trang `/admin` (cũng có thể **nhấp đúp vào biểu tượng chiếc khiên** tại màn hình khóa `/admin`), hoặc nhập trực tiếp:
+Màn hình **Đăng nhập** (`/dang-nhap` và Popup) tích hợp sẵn **2 nút đăng nhập nhanh công khai** kết nối tài khoản thật trên `elearningnew.cybersoft.edu.vn` (đồng thời hỗ trợ phím tắt **`Ctrl + Shift + G`** và nút đăng nhập nhanh trên màn hình khóa `/admin`), hoặc nhập trực tiếp:
 
 | Vai trò | Tài khoản | Mật khẩu | Quyền hạn |
 | :--- | :--- | :--- | :--- |
-| **Giáo vụ (GV)** | `bonnamsau` | `bonnamsau` | Toàn quyền truy cập `/admin`: Quản lý khóa học (CKEditor), Quản lý người dùng, Quản lý ghi danh 2 chiều, Quản lý danh mục & Đề cương bài học |
+| **Giáo vụ (GV)** | `bonnamsau` | `bonnamsau` | Toàn quyền truy cập `/admin`: Tổng quan KPI, Quản lý khóa học (CKEditor + Upload ảnh), Quản lý người dùng, Quản lý ghi danh 2 chiều, Quản lý danh mục & Đề cương bài học |
+| **Học viên (HV)** | `hocvien_cybersoft_demo` | `Cybersoft@123` | Trải nghiệm luồng học viên: Đăng ký / Hủy ghi danh khóa học, lưu yêu thích, học thử video bài giảng có lưu tiến độ cá nhân, cập nhật hồ sơ & khóa học của tôi |
 
 > Các tài khoản học viên (`HV`) hoặc khách chưa đăng nhập khi truy cập `/admin` sẽ được cổng phân quyền (Route Guard) bảo vệ và yêu cầu đăng nhập tài khoản Giáo vụ.
 
@@ -63,14 +64,14 @@ npm run build
 ## 5. Danh Mục Chức Năng Đã Hoàn Thiện
 
 ### A. Phân hệ Người Dùng (100% Tiếng Việt)
-- **Trang chủ (`/`):** Hero Banner, danh mục khóa học, hiển thị 8 khóa học mới nhất kèm lọc theo chuyên ngành và nút mở rộng.
-- **Khóa học theo danh mục (`/danh-muc/:maDanhMuc` & `/DanhMucKhoaHoc?MaDanhMuc=...`):** Lọc nhanh, sắp xếp và phân trang đánh số trang.
+- **Trang chủ (`/`):** Hero Banner tích hợp thanh tìm kiếm & thẻ khóa học tiêu biểu (Spotlight), **Carousel danh mục thẻ ảnh dọc**, **Carousel khóa học nổi bật** (chuyển đổi linh hoạt giữa băng chuyền & dạng lưới) kèm lọc theo chuyên ngành, khối đối tác và cảm nhận học viên.
+- **Khóa học theo danh mục (`/danh-muc/:maDanhMuc` & `/DanhMucKhoaHoc?MaDanhMuc=...`):** Lọc nhanh, sắp xếp (lượt xem / tên A–Z) và phân trang đánh số trang.
 - **Tìm kiếm khóa học (`/tim-kiem` & `/TimKiemKhoaHoc`):** Tìm kiếm theo từ khóa đồng bộ URL, lọc theo danh mục, sắp xếp và phân trang.
-- **Chi tiết khóa học (`/chi-tiet/:maKhoaHoc` & `/Chitiet/:maKhoaHoc`):** Hiển thị mô tả Rich Text an toàn, đăng ký / hủy ghi danh khóa học, lưu khóa học yêu thích và học thử bài giảng video kèm đánh dấu tiến độ riêng theo tài khoản.
-- **Đăng nhập & Đăng ký (`/dang-nhap`, `/dang-ky` & Popup Modal):** Kiểm tra hợp lệ đầy đủ, không lưu mật khẩu dạng thô vào `localStorage`.
+- **Chi tiết khóa học (`/chi-tiet/:maKhoaHoc` & `/Chitiet/:maKhoaHoc`):** Hiển thị mô tả Rich Text an toàn (DOMPurify), đăng ký / hủy ghi danh (kèm hộp thoại xác nhận `ConfirmDialog`), lưu khóa học yêu thích và trình phát bài giảng **MP4 / YouTube embed** kèm đánh dấu tiến độ riêng theo tài khoản.
+- **Đăng nhập & Đăng ký (`/dang-nhap`, `/dang-ky` & Popup Modal):** Kiểm tra hợp lệ đầy đủ, 2 nút đăng nhập nhanh GV/HV công khai, không lưu mật khẩu dạng thô vào `localStorage`.
 - **Thông tin tài khoản (`/thong-tin-tai-khoan`):**
   - Tab **THÔNG TIN CÁ NHÂN:** Xem và cập nhật hồ sơ có kiểm tra định dạng đầy đủ.
-  - Tab **KHÓA HỌC CỦA TÔI:** Tìm kiếm, sắp xếp A → Z / Z → A, phân trang và hủy ghi danh có xác nhận.
+  - Tab **KHÓA HỌC CỦA TÔI:** Tìm kiếm, sắp xếp A → Z / Z → A, phân trang và hủy ghi danh qua hộp thoại `ConfirmDialog`.
 
 ### B. Phân hệ Quản Trị (`/admin` — yêu cầu quyền Giáo vụ)
 - **Tổng quan hệ thống (`/admin`):** Thống kê số lượng khóa học, học viên, giáo vụ và biểu đồ phân bố theo danh mục.
@@ -78,9 +79,9 @@ npm run build
 - **Quản lý người dùng (`/admin/quan-ly-nguoi-dung`):** Tìm kiếm, lọc vai trò, phân trang, Thêm/Sửa/Xóa người dùng (`GV` / `HV`) với validation chặt chẽ.
 - **Quản lý ghi danh hai chiều (`/admin/quan-ly-ghi-danh` & Popup trên từng khóa học/người dùng):** Ghi danh theo khóa học và theo người dùng, xác thực học viên chờ duyệt, hủy ghi danh, có phân trang trong bảng.
 - **Tính năng mở rộng:**
-  - **Quản lý danh mục khóa học (`/admin/quan-ly-danh-muc`):** Thống kê và thêm/sửa/xóa danh mục đào tạo mở rộng.
-  - **Quản lý Đề cương & Bài học (`/admin/quan-ly-bai-hoc`):** Biên tập chương học, tiêu đề, thời lượng, đường dẫn video MP4, mô tả và chế độ học thử miễn phí.
-  - **Cấu hình máy chủ động:** Chuyển đổi máy chủ và mã nhóm trực tiếp trên giao diện.
+  - **Quản lý danh mục khóa học (`/admin/quan-ly-danh-muc`):** Thống kê và thêm/sửa/xóa danh mục đào tạo mở rộng (bảo vệ danh mục hệ thống).
+  - **Quản lý Đề cương & Bài học (`/admin/quan-ly-bai-hoc`):** Biên tập chương học, tiêu đề, thời lượng, đường dẫn video MP4/YouTube, mô tả và chế độ học thử miễn phí.
+  - **Hộp thoại xác nhận tùy biến (`ConfirmDialog`) & Trợ năng (`useDialogA11y`):** Đồng bộ giao diện Sáng/Tối, hỗ trợ phím `Esc` và focus trap trên toàn bộ modal.
 
 ---
 

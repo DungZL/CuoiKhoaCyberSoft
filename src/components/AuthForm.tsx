@@ -306,7 +306,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         {mode === 'login' && (
           <div className="quick-login-box">
             <span className="quick-login-box__title">
-              Đăng nhập nhanh tài khoản thật trên hệ thống:
+              Đăng nhập nhanh (tài khoản trải nghiệm):
             </span>
             <div className="quick-login-box__grid">
               <button
