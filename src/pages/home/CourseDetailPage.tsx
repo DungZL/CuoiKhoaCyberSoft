@@ -195,7 +195,6 @@ export const CourseDetailPage: React.FC = () => {
                   <Layers size={14} /> {tenDanhMuc}
                 </Link>
                 <span className="badge-pill">Mã khóa học: {course.maKhoaHoc}</span>
-                <span className="badge-pill">Nhóm: {course.maNhom || serverConfig.maNhom}</span>
               </div>
 
               <h1>{course.tenKhoaHoc}</h1>

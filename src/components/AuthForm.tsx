@@ -15,7 +15,6 @@ import { extractErrorMessage } from '../api/httpClient';
 import {
   DEMO_GV_ACCOUNT,
   DEMO_HV_ACCOUNT,
-  MA_NHOM_LIST,
 } from '../config/apiConfig';
 import { useApp } from '../context/AppContext';
 import { validateAuthForm } from '../utils/validators';
@@ -40,7 +39,6 @@ export const AuthForm: React.FC<AuthFormProps> = ({
   const [hoTen, setHoTen] = useState('');
   const [email, setEmail] = useState('');
   const [soDT, setSoDT] = useState('');
-  const [maNhom, setMaNhom] = useState(serverConfig.maNhom || 'GP01');
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -123,7 +121,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         hoTen: hoTen.trim(),
         soDT: soDT.trim(),
         email: email.trim(),
-        maNhom,
+        maNhom: serverConfig.maNhom || 'GP01',
         maLoaiNguoiDung: 'HV',
       });
       notify(
@@ -264,21 +262,6 @@ export const AuthForm: React.FC<AuthFormProps> = ({
                   />
                 </div>
                 {errors.soDT && <span className="field-error">{errors.soDT}</span>}
-              </div>
-
-              <div className="form-group form-group--full">
-                <label htmlFor="auth-maNhom">Mã nhóm</label>
-                <select
-                  id="auth-maNhom"
-                  value={maNhom}
-                  onChange={(e) => setMaNhom(e.target.value)}
-                >
-                  {MA_NHOM_LIST.map((group) => (
-                    <option key={group} value={group}>
-                      Nhóm {group}
-                    </option>
-                  ))}
-                </select>
               </div>
             </>
           )}

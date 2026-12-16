@@ -49,7 +49,7 @@ export const AdminDashboardPage: React.FC = () => {
     <div className="admin-page">
       <div className="admin-page__header">
         <div>
-          <h2>Tổng Quan Hệ Thống Đào Tạo ({serverConfig.maNhom})</h2>
+          <h2>Tổng Quan Hệ Thống Đào Tạo</h2>
         </div>
         <button
           type="button"
@@ -69,7 +69,7 @@ export const AdminDashboardPage: React.FC = () => {
           <div>
             <span>Tổng số khóa học</span>
             <strong>{loading ? '...' : courses.length.toLocaleString('vi-VN')}</strong>
-            <small>Nhóm {serverConfig.maNhom}</small>
+            <small>Đang hoạt động</small>
           </div>
         </div>
 

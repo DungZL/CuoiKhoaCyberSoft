@@ -107,7 +107,7 @@ export const CategoryCoursesPage: React.FC = () => {
               <Layers size={22} />
               <div>
                 <strong>{displayedCourses.length}</strong>
-                <span>Khóa học ({activeMaNhom})</span>
+                <span>Khóa học hiện có</span>
               </div>
             </div>
           </div>
